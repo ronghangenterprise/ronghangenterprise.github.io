@@ -10,6 +10,20 @@ import { escapeHtml } from "./utils.js";
 
 let usersEventsBound = false;
 
+function formatJoinedDate(createdAt) {
+  if (!createdAt) return "-";
+  if (typeof createdAt === "string") {
+    return createdAt.slice(0, 10);
+  }
+  if (typeof createdAt === "number") {
+    return new Date(createdAt).toISOString().slice(0, 10);
+  }
+  if (typeof createdAt.toDate === "function") {
+    return createdAt.toDate().toISOString().slice(0, 10);
+  }
+  return "-";
+}
+
 export async function initAdminUsersModule() {
   bindUsersEvents();
   await loadAllUsers();
@@ -56,7 +70,7 @@ export async function loadAllUsers() {
     tbody.innerHTML = `
       <tr>
         <td colspan="6" class="text-center" style="padding:20px;color:var(--danger);">
-          Could not load users: ${escapeHtml(err.message || "Permission denied")}. Check Firestore Rules and your admin role.
+          Could not load users: ${escapeHtml(err.message || "Error loading users")}.
         </td>
       </tr>`;
   }
@@ -80,6 +94,7 @@ function renderUsersTable() {
           : `<span class="badge badge-inactive">${escapeHtml(statusVal)}</span>`;
 
       const isSelf = appState.user && u.id === appState.user.uid;
+      const joinedStr = formatJoinedDate(u.createdAt);
 
       return `
         <tr>
@@ -92,7 +107,7 @@ function renderUsersTable() {
             </select>
           </td>
           <td>${statusBadge}</td>
-          <td><small class="muted">${escapeHtml((u.createdAt || "").slice(0, 10))}</small></td>
+          <td><small class="muted">${escapeHtml(joinedStr)}</small></td>
           <td>
             ${
               !isSelf
