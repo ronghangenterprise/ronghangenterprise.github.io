@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Multi-Service Digital Portal</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">◎</div><div><b>MSDP</b><small>Digital Services</small></div></div>
+    <div class="side-label">WORKSPACE</div>
+    <nav id="navigation">
+      <button class="nav active" data-page="dashboard">⌂ <span>Dashboard</span></button>
+      <button class="nav" data-page="services">▦ <span>Service List</span></button>
+      <button class="nav" data-page="customers">♙ <span>Customers</span></button>
+      <button class="nav" data-page="reports">▥ <span>Performance Reports</span></button>
+      <button class="nav" data-page="store">▣ <span>E-Store</span></button>
+      <button class="nav" data-page="sellers">♧ <span>Seller Management</span></button>
+      <button class="nav" data-page="users">♙ <span>User Management</span></button>
+      <button class="nav" data-page="settings">⚙ <span>Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">Multi-Service Digital Portal<br><small>Services made simpler</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button class="hamb" id="hamb">☰</button><div class="top-spacer"></div><span id="auth-status" class="muted">Not signed in</span><button class="profile" id="loginBtn">Sign in</button><button class="profile hidden" id="logoutBtn">Sign out</button></header>
+    <section class="content">
+      <div class="page-head"><div><div class="eyebrow">ADMINISTRATION</div><h1 id="page-title">Dashboard</h1><p id="page-subtitle">Overview of your digital service operations.</p></div><div id="head-actions"></div></div>
+      <div id="notice" class="notice hidden"></div>
+      <section id="page-dashboard" class="page">
+        <div class="stats">
+          <article class="stat"><span>Total Customers</span><strong id="stat-customers">0</strong><small>Registered customer records</small></article>
+          <article class="stat"><span>Applications</span><strong id="stat-apps">0</strong><small>Total service applications</small></article>
+          <article class="stat"><span>Amount Collected</span><strong id="stat-paid">₹0</strong><small>Recorded customer payments</small></article>
+          <article class="stat"><span>Outstanding Balance</span><strong id="stat-balance">₹0</strong><small>Fees yet to be collected</small></article>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h2>Quick actions</h2><p>Manage your portal from one place.</p></div></div><div class="quick-grid">
+          <button class="quick" data-go="services"><b>＋</b><span>Add a service</span></button>
+          <button class="quick" data-go="customers"><b>＋</b><span>Add a customer</span></button>
+          <button class="quick" data-go="reports"><b>▥</b><span>View reports</span></button>
+          <button class="quick" data-go="store"><b>▣</b><span>Manage E-Store</span></button>
+        </div></div>
+        <div class="panel"><div class="panel-head"><div><h2>Recent customers</h2><p>Latest customer records entered in the system.</p></div><button class="btn secondary" data-go="customers">View all</button></div><div id="recent-customers" class="empty">Sign in as an administrator to load records.</div></div>
+      </section>
+
+      <section id="page-services" class="page hidden">
+        <div class="split">
+          <div class="panel"><div class="panel-head"><div><h2>Service List</h2><p>Manage and organize collection of service links.</p></div><button class="btn" id="newService">＋ Add New Service</button></div>
+            <div class="toolbar"><input id="serviceSearch" placeholder="Search services..."><select id="serviceFilter"><option value="all">All statuses</option><option>Active</option><option>Inactive</option></select></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Service Name</th><th>Link / URL</th><th>Status</th><th>Action</th></tr></thead><tbody id="serviceRows"><tr><td colspan="5" class="empty">Sign in to manage services.</td></tr></tbody></table></div>
+          </div>
+          <form class="panel form-panel" id="serviceForm"><div class="form-title">＋ Add New Service</div><input type="hidden" id="serviceId">
+            <label>Service Name *</label><input id="serviceName" required placeholder="Enter service name">
+            <label>Service Link (URL) *</label><input id="serviceUrl" type="url" required placeholder="https://example.com">
+            <label>Category</label><input id="serviceCategory" placeholder="Government, Banking, Education...">
+            <label>Icon / Image</label><input id="serviceIcon" type="file" accept="image/png,image/jpeg,image/webp"><small>Recommended: square PNG/JPG image.</small>
+            <label>Status</label><select id="serviceStatus"><option>Active</option><option>Inactive</option></select>
+            <button class="btn success full" type="submit">▣ Save Service</button><button class="btn secondary full hidden" type="button" id="cancelService">Cancel editing</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="page-customers" class="page hidden">
+        <div class="panel"><div class="panel-head"><div><h2>Customer Management</h2><p>Maintain customer profiles, applications and fee balances.</p></div><button class="btn" id="newCustomer">＋ Add Customer</button></div>
+          <div class="toolbar"><input id="customerSearch" placeholder="Search name, phone or service..."><div class="view-switch"><button class="view active" data-view="grid">▦ Grid</button><button class="view" data-view="list">☷ List</button></div></div>
+          <div id="customerCards" class="customer-grid"></div>
+          <div id="customerTableWrap" class="table-wrap hidden"><table><thead><tr><th>Customer</th><th>Phone</th><th>Applied</th><th>Total Fee</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div>
+        </div>
+        <form class="panel form-panel customer-form hidden" id="customerForm"><div class="panel-head"><div><h2 id="customerFormTitle">Add Customer</h2><p>Customer and application details.</p></div><button type="button" class="btn secondary" id="closeCustomer">Close</button></div>
+          <input type="hidden" id="customerId"><div class="form-grid">
+            <div><label>Customer Photo</label><input id="customerPhoto" type="file" accept="image/*"></div>
+            <div><label>Full Name *</label><input id="customerName" required placeholder="Customer name"></div>
+            <div><label>Phone Number *</label><input id="customerPhone" required type="tel" placeholder="10-digit phone number"></div>
+            <div><label>Father's Name</label><input id="fatherName" placeholder="Father's name"></div>
+            <div class="wide"><label>Address</label><textarea id="customerAddress" rows="2" placeholder="Full address"></textarea></div>
+            <div><label>Application Date *</label><input id="applicationDate" type="date" required></div>
+            <div><label>Applied Service *</label><input id="appliedService" required placeholder="e.g. PAN Card"></div>
+            <div><label>Total Fee (₹) *</label><input id="totalFee" type="number" min="0" step=".01" required></div>
+            <div><label>Amount Paid (₹) *</label><input id="amountPaid" type="number" min="0" step=".01" required></div>
+            <div class="wide"><label>Notes</label><textarea id="customerNotes" rows="2"></textarea></div>
+          </div><div class="balance-preview" id="balancePreview">Balance: ₹0</div><button class="btn success full" type="submit">Save Customer Record</button>
+        </form>
+      </section>
+
+      <section id="page-reports" class="page hidden">
+        <div class="panel"><div class="panel-head"><div><h2>Performance Reports</h2><p>Review applications, collections and outstanding balances.</p></div></div>
+          <div class="toolbar"><select id="reportPeriod"><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="all">All time</option></select><button class="btn secondary" id="exportReport">↓ Export CSV</button></div>
+          <div class="stats compact"><article class="stat"><span>Applications</span><strong id="reportApps">0</strong></article><article class="stat"><span>Collected</span><strong id="reportPaid">₹0</strong></article><article class="stat"><span>Balance</span><strong id="reportBalance">₹0</strong></article></div>
+          <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Application Date</th><th>Service</th><th>Total Fee</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="page-store" class="page hidden"><div class="panel"><div class="panel-head"><div><h2>E-Store Listings</h2><p>Review products and seller verification status.</p></div></div><div class="toolbar"><input id="productSearch" placeholder="Search product listings..."></div><div id="productList" class="empty">Product marketplace module is ready for Firestore listings. Seller product submission can be enabled after Firebase setup.</div></div></section>
+      <section id="page-sellers" class="page hidden"><div class="panel"><h2>Seller Management</h2><p>Verify sellers to allow automatic product publishing. Unverified sellers' products must be reviewed.</p><div id="sellerList" class="empty">Seller records will appear here after Firebase setup.</div></div></section>
+      <section id="page-users" class="page hidden"><div class="panel"><h2>User Management</h2><p>Manage customer, seller and administrator accounts. Assign admin roles only to trusted accounts.</p><div id="userList" class="empty">User role management requires Firebase Authentication and Firestore role configuration.</div></div></section>
+      <section id="page-settings" class="page hidden"><div class="panel"><h2>Portal Settings</h2><p>Configure Firebase in <code>firebase-config.js</code> and update the WhatsApp enquiry number in the application settings.</p><div class="notice">Do not place Firebase Admin SDK credentials or service-account private keys in browser code or GitHub.</div></div></section>
+    </section>
+  </main>
+</div>
+
+<div class="modal hidden" id="authModal"><form class="modal-card" id="authForm"><button type="button" class="modal-close" id="closeAuth">×</button><h2>Administrator sign in</h2><p>Sign in using an account authorized in your Firebase project.</p><label>Email</label><input id="authEmail" type="email" required><label>Password</label><input id="authPassword" type="password" required><button class="btn full">Sign in</button><small>For security, create the first admin account in Firebase Authentication, then assign its UID the admin role in Firestore.</small></form></div>
+<div class="toast" id="toast"></div>
+</body></html>
