@@ -11,7 +11,8 @@ export function initReportsModule() {
 }
 
 export function refreshReports() {
-  const operatorFilter = document.getElementById("report-operator-filter").value;
+  const operatorFilterEl = document.getElementById("report-operator-filter");
+  const operatorFilter = operatorFilterEl ? operatorFilterEl.value : "ALL";
   const now = new Date();
 
   // Compute start date for Weekly (last 7 days), Monthly (current month), Yearly (current year)
@@ -22,6 +23,7 @@ export function refreshReports() {
   const currentYearStr = String(now.getFullYear());
 
   currentFilteredRecords = appState.customers.filter((c) => {
+    if (!c || !c.whenApplied) return false;
     if (appState.isAdmin && operatorFilter !== "ALL" && c.operatorUid !== operatorFilter) {
       return false;
     }
@@ -78,6 +80,14 @@ function renderServiceBreakdown(records) {
 }
 
 function renderTrendChart(records) {
+  const ctx = document.getElementById("performance-chart");
+  if (!ctx) return;
+
+  if (typeof Chart === "undefined") {
+    console.warn("Chart.js is not loaded yet; skipping chart render.");
+    return;
+  }
+
   const grouped = {};
   records.forEach((r) => {
     const bucket = activePeriod === "yearly" ? r.whenApplied.slice(0, 7) : r.whenApplied;
@@ -90,7 +100,6 @@ function renderTrendChart(records) {
   const appCounts = labels.map((k) => grouped[k].apps);
   const collectedData = labels.map((k) => grouped[k].collected);
 
-  const ctx = document.getElementById("performance-chart");
   if (perfChart) perfChart.destroy();
 
   perfChart = new Chart(ctx, {
