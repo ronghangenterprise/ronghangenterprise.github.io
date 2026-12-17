@@ -20,6 +20,22 @@ body { background: var(--bg-page); color: var(--text-main); }
 .muted { color: var(--text-muted); font-size: 0.875rem; }
 .text-center { text-align: center; }
 
+
+/* Custom Brand Logo Image */
+.brand-icon,
+.brand-logo {
+  background: #ffffff;
+  padding: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.custom-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
 /* AUTH SCREEN */
 .auth-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--navy-900), var(--primary)); padding: 20px; }
 .auth-card { background: #fff; width: 100%; max-width: 420px; padding: 32px; border-radius: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
