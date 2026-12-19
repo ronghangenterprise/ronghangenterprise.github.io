@@ -326,10 +326,11 @@
     //   services/{id}, eforms/{id}, activities/{id}
     // Demo mode (no Firebase config): data stays in browser localStorage.
     const STORAGE_KEY = 'advocate_lcms_html_v1';
-    const COLLECTIONS = ['clients', 'applications', 'payments', 'documents', 'services', 'eforms', 'activities', 'shortcuts'];
+    const COLLECTIONS = ['clients', 'applications', 'payments', 'documents', 'services', 'eforms', 'activities', 'shortcuts', 'agents'];
     const MAX_DOC_BYTES = 700 * 1024; // Firestore limit is 1 MB per record (base64 adds ~33%)
     let state = loadState();
     if (!state.shortcuts) state.shortcuts = [];
+    if (!state.agents) state.agents = [];
     function renameDepartment() {   // old name -> new name on saved applications; returns how many changed
       let n = 0;
       state.applications.forEach(a => { if (a.department === 'DC Office, Diphu') { a.department = 'DC Office, Hamren'; n++; } });
@@ -347,7 +348,7 @@
 
     function emptyState() {
       const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      s.clients = []; s.applications = []; s.payments = []; s.documents = []; s.activities = []; s.shortcuts = [];
+      s.clients = []; s.applications = []; s.payments = []; s.documents = []; s.activities = []; s.shortcuts = []; s.agents = [];
       return s;
     }
 
@@ -380,7 +381,7 @@
     // 1) Records are cached in this browser (IndexedDB). After the first load, only records that
     //    changed since last time are read (field "_u" = server time), plus a short list of deletions.
     // 2) Client photos and uploaded files live in their own "blobs" documents and are loaded only when needed.
-    const INC_COLS = ['clients', 'applications', 'payments', 'documents', 'services', 'eforms', 'shortcuts'];   // read incrementally
+    const INC_COLS = ['clients', 'applications', 'payments', 'documents', 'services', 'eforms', 'shortcuts', 'agents'];   // read incrementally
     const SERVER_TS = () => firebase.firestore.FieldValue.serverTimestamp();
     const IDB = {
       _db: null,
@@ -811,6 +812,7 @@
       { id: 'completed', label: 'Completed Works', icon: 'check-circle-2' },
       { id: 'payments', label: 'Payments', icon: 'credit-card' },
       { id: 'my-services', label: 'My Services', icon: 'layout-grid' },
+      { id: 'agents', label: 'Agents', icon: 'handshake' },
       { id: 'services', label: 'Services', icon: 'scale' },
       { id: 'edit-shortcut', label: 'Edit Shortcut', icon: 'link' },
       { id: 'documents', label: 'Documents', icon: 'folder-open' },
@@ -822,7 +824,7 @@
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
       const underCount = state.applications.filter(a => a.status !== 'Completed').length;
-      nav.innerHTML = NAV_ITEMS.filter(i => isAdmin() || (i.id !== 'settings' && i.id !== 'edit-shortcut')).map(item => {
+      nav.innerHTML = NAV_ITEMS.filter(i => isAdmin() || !['settings', 'edit-shortcut', 'agents'].includes(i.id)).map(item => {
         const active = currentPage === item.id || (item.id === 'clients' && currentPage === 'client-profile');
         return `<button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${active ? 'bg-amber-500/20 text-amber-400 border-l-4 border-amber-400' : 'text-white/70 hover:bg-white/10 hover:text-white'}">
           <i data-lucide="${item.icon}" class="w-5 h-5 shrink-0"></i>
@@ -834,7 +836,8 @@
     }
 
     function navigate(page, clientId = null) {
-      if ((page === 'settings' || page === 'edit-shortcut') && !isAdmin()) { showToast('Only an admin can open Settings'); return; }
+      if (page === 'agents') agSel = null;
+      if (['settings', 'edit-shortcut', 'agents'].includes(page) && !isAdmin()) { showToast('Only an admin can open Settings'); return; }
       const prevPage = currentPage;
       if (LIST_KEY[page] && prevPage !== 'client-profile') delete listUI[LIST_KEY[page]];   // fresh page 1 unless returning from a profile
       currentPage = page;
@@ -1161,6 +1164,110 @@
       msGrid();
     }
 
+    // --- AGENTS: agents bring customers and pay you for them ---
+    let agSel = null;
+    const agCusts = (id) => state.clients.filter(c => c.agentId === id);
+    function agFin(a) {
+      let fees = 0, direct = 0; const cs = agCusts(a.id);
+      cs.forEach(c => { const f = getClientFin(c.id); fees += f.totalFees; direct += f.totalPaid; });
+      const paid = (a.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+      return { n: cs.length, fees, direct, paid, received: direct + paid, due: Math.max(0, fees - direct - paid) };
+    }
+    function openAgent(id) { agSel = id; renderPage(); }
+    function saveAgent(e) {
+      e.preventDefault(); if (!adminOnly()) return;
+      const f = e.target.elements, name = f.aname.value.trim(); if (!name) { showToast('Enter the agent name'); return; }
+      state.agents.unshift({ id: 'AG-' + Date.now().toString().slice(-6), name, phone: f.aphone.value.trim(), address: f.aaddr.value.trim(), payments: [] });
+      saveState(); renderPage(); showToast('Agent added');
+    }
+    function deleteAgent(id) {
+      if (!adminOnly()) return; const a = state.agents.find(x => x.id === id);
+      if (!a || !confirm(`Delete agent "${a.name}"? Their ${agCusts(id).length} customer(s) stay in your customer list, just without an agent.`)) return;
+      state.clients.forEach(c => { if (c.agentId === id) c.agentId = ''; });
+      state.agents = state.agents.filter(x => x.id !== id); agSel = null; saveState(); renderPage(); showToast('Agent deleted');
+    }
+    function assignCustomer(agentId, cid) {
+      if (!adminOnly()) return; const c = state.clients.find(x => x.id === cid); if (!c) return;
+      c.agentId = agentId; saveState(); renderPage(); showToast('Customer added to this agent');
+    }
+    function unassignCustomer(cid) {
+      if (!adminOnly()) return; const c = state.clients.find(x => x.id === cid); if (!c) return;
+      c.agentId = ''; saveState(); renderPage(); showToast('Customer removed from agent');
+    }
+    function addAgentPayment(e, id) {
+      e.preventDefault(); if (!adminOnly()) return;
+      const a = state.agents.find(x => x.id === id), f = e.target.elements, amount = Number(f.amount.value);
+      if (!a || !(amount > 0)) { showToast('Enter the amount received'); return; }
+      a.payments = (a.payments || []).concat({ id: 'AP-' + Date.now(), amount, date: f.date.value || today(), note: f.note.value.trim() });
+      saveState(); renderPage(); showToast('Payment recorded');
+    }
+    function deleteAgentPayment(id, pid) {
+      if (!adminOnly() || !confirm('Delete this payment record?')) return;
+      const a = state.agents.find(x => x.id === id); if (!a) return;
+      a.payments = (a.payments || []).filter(p => p.id !== pid); saveState(); renderPage();
+    }
+    function agSearch(q) {
+      const el = document.getElementById('ag-results'); if (!el) return;
+      q = q.trim().toLowerCase(); if (!q) { el.innerHTML = ''; return; }
+      const r = state.clients.filter(c => c.agentId !== agSel && (c.fullName + ' ' + c.id + ' ' + (c.phone || '')).toLowerCase().includes(q)).slice(0, 8);
+      el.innerHTML = r.map(c => { const o = state.agents.find(a => a.id === c.agentId); return `<div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200/70 text-xs"><span><b>${escAttr(c.fullName)}</b> <span class="font-mono opacity-60">${c.id} • ${escAttr(c.phone || '')}</span>${o ? ` <span class="text-amber-700">(now under ${escAttr(o.name)})</span>` : ''}</span><button onclick="assignCustomer('${agSel}','${c.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">Add</button></div>`; }).join('') || '<p class="text-xs opacity-70">No matching customers.</p>';
+    }
+    function renderAgents(main, card) {
+      const ag = agSel && state.agents.find(a => a.id === agSel);
+      if (ag) renderAgentDetail(main, card, ag); else { agSel = null; renderAgentList(main, card); }
+    }
+    const agStat = (card, l, v) => `<div class="p-4 rounded-xl shadow-sm ${card}"><p class="text-[11px] opacity-70">${l}</p><p class="text-xl font-bold">${v}</p></div>`;
+    const agInp = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-900 bg-white';
+    function renderAgentList(main, card) {
+      const rows = state.agents.map(a => ({ a, f: agFin(a) }));
+      main.innerHTML = `
+        <div class="grid grid-cols-3 gap-3">${agStat(card, 'Agents', rows.length)}${agStat(card, 'Customers from agents', rows.reduce((s, r) => s + r.f.n, 0))}${agStat(card, 'Total due from agents', fmt(rows.reduce((s, r) => s + r.f.due, 0)))}</div>
+        <div class="grid lg:grid-cols-3 gap-6 items-start">
+          <div class="lg:col-span-2 rounded-xl shadow-sm ${card} overflow-x-auto">
+            <table class="w-full text-xs text-left"><thead><tr class="bg-slate-100/70 text-slate-600"><th class="p-3.5">Agent</th><th class="p-3.5">Customers</th><th class="p-3.5">Total Fees</th><th class="p-3.5">Received</th><th class="p-3.5">Due</th><th class="p-3.5"></th></tr></thead>
+            <tbody>${rows.map(({ a, f }) => `<tr class="border-t border-slate-200/60"><td class="p-3.5"><button onclick="openAgent('${a.id}')" class="font-bold hover:underline text-left">${escAttr(a.name)}</button><div class="text-[10px] opacity-60">${escAttr(a.phone || '')}</div></td><td class="p-3.5 font-bold">${f.n}</td><td class="p-3.5">${fmt(f.fees)}</td><td class="p-3.5">${fmt(f.received)}</td><td class="p-3.5 font-bold ${f.due ? 'text-rose-600' : 'text-emerald-600'}">${fmt(f.due)}</td><td class="p-3.5"><button onclick="openAgent('${a.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white">Open</button></td></tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center opacity-70">No agents yet. Add your first agent.</td></tr>'}</tbody></table>
+          </div>
+          <form onsubmit="saveAgent(event)" class="rounded-xl shadow-sm ${card} overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white text-sm font-bold">+ Add New Agent</div>
+            <div class="p-4 space-y-3 text-xs">
+              <div><label class="block font-semibold mb-1">Agent Name *</label><input name="aname" required class="${agInp}" /></div>
+              <div><label class="block font-semibold mb-1">Phone</label><input name="aphone" class="${agInp}" /></div>
+              <div><label class="block font-semibold mb-1">Address</label><input name="aaddr" class="${agInp}" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Save Agent</button>
+            </div></form>
+        </div>`;
+    }
+    function renderAgentDetail(main, card, ag) {
+      const f = agFin(ag), cs = agCusts(ag.id), pays = [...(ag.payments || [])].reverse();
+      main.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><button onclick="agSel = null; renderPage()" class="text-xs underline opacity-70">&larr; Back to Agents</button>
+            <h2 class="text-lg font-bold">${escAttr(ag.name)} <span class="text-xs font-mono opacity-60">(${ag.id})</span></h2>
+            <p class="text-xs opacity-70">${escAttr(ag.phone || '')}${ag.address ? ' • ' + escAttr(ag.address) : ''}</p></div>
+          <button onclick="deleteAgent('${ag.id}')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white">Delete Agent</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${agStat(card, 'Customers', f.n)}${agStat(card, 'Total Fees', fmt(f.fees))}${agStat(card, 'Received', fmt(f.received))}${agStat(card, 'Agent Owes You', `<span class="${f.due ? 'text-rose-600' : 'text-emerald-600'}">${fmt(f.due)}</span>`)}</div>
+        <div class="grid lg:grid-cols-3 gap-6 items-start">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="p-4 rounded-xl shadow-sm ${card}"><p class="text-sm font-bold mb-2">Add a customer to this agent</p>
+              <input oninput="agSearch(this.value)" placeholder="Search your customer list by name, phone or ID..." class="${agInp}" /><div id="ag-results" class="mt-2 space-y-1"></div></div>
+            <div class="rounded-xl shadow-sm ${card} overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100/70 text-slate-600"><th class="p-3.5">Customer</th><th class="p-3.5">Fees</th><th class="p-3.5">Paid</th><th class="p-3.5">Balance</th><th class="p-3.5"></th></tr></thead>
+            <tbody>${cs.map(c => { const g = getClientFin(c.id); return `<tr class="border-t border-slate-200/60"><td class="p-3.5"><button onclick="navigate('client-profile', '${c.id}')" class="font-bold hover:underline text-left">${escAttr(c.fullName)}</button><div class="font-mono text-[10px] opacity-60">${c.id} • ${escAttr(c.phone || '')}</div></td><td class="p-3.5">${fmt(g.totalFees)}</td><td class="p-3.5">${fmt(g.totalPaid)}</td><td class="p-3.5">${fmt(g.balance)}</td><td class="p-3.5"><button onclick="unassignCustomer('${c.id}')" class="px-2 py-1 rounded text-[11px] bg-slate-200 text-slate-700">Remove</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="p-6 text-center opacity-70">No customers under this agent yet. Use the search above.</td></tr>'}</tbody></table></div>
+          </div>
+          <div class="space-y-4">
+            <form onsubmit="addAgentPayment(event, '${ag.id}')" class="rounded-xl shadow-sm ${card} overflow-hidden">
+              <div class="px-4 py-3 bg-slate-900 text-white text-sm font-bold">Payment received from agent</div>
+              <div class="p-4 space-y-3 text-xs">
+                <div><label class="block font-semibold mb-1">Amount (₹) *</label><input name="amount" type="number" min="1" required class="${agInp}" /></div>
+                <div><label class="block font-semibold mb-1">Date</label><input name="date" type="date" value="${today()}" class="${agInp}" /></div>
+                <div><label class="block font-semibold mb-1">Note</label><input name="note" class="${agInp}" /></div>
+                <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Save Payment</button>
+              </div></form>
+            <div class="p-4 rounded-xl shadow-sm ${card} text-xs"><p class="text-sm font-bold mb-2">Payment history</p>${pays.map(p => `<div class="flex items-center justify-between py-1.5 border-b border-slate-200/60"><span>${dobText(p.date) || p.date}${p.note ? ' • ' + escAttr(p.note) : ''}</span><span class="font-bold">${fmt(p.amount)} <button onclick="deleteAgentPayment('${ag.id}', '${p.id}')" class="ml-1 text-rose-600">&times;</button></span></div>`).join('') || '<p class="opacity-70">No payments recorded yet.</p>'}</div>
+          </div>
+        </div>`;
+    }
+
     // --- PAGE RENDERER ---
     function renderPage() {
       chartInstances.forEach(c => c.destroy());
@@ -1177,6 +1284,7 @@
       else if (currentPage === 'payments') renderPayments(main, card);
       else if (currentPage === 'my-services') renderMyServices(main, card);
       else if (currentPage === 'edit-shortcut') renderEditShortcut(main, card);
+      else if (currentPage === 'agents') renderAgents(main, card);
       else if (currentPage === 'services') renderServices(main, card);
       else if (currentPage === 'documents') renderDocuments(main, card);
       else if (currentPage === 'e-form') renderEForms(main, card);
@@ -1657,7 +1765,7 @@
               ${clientPhotoBox(c, 'w-24 h-32 rounded-lg text-2xl')}
               <div>
                 <h2 class="text-xl font-bold">${c.fullName} <span class="text-xs font-mono opacity-60">(${c.id})</span></h2>
-                <p class="text-xs opacity-70">S/O ${c.fatherName} • ${custAgeText(c)} • ${c.profession}</p>
+                <p class="text-xs opacity-70">S/O ${c.fatherName} • ${custAgeText(c)} • ${c.profession}</p>${(state.agents.find(a => a.id === c.agentId) || {}).name ? `<p class="text-xs opacity-70">Agent: ${escAttr(state.agents.find(a => a.id === c.agentId).name)}</p>` : ''}
                 <div class="mt-1">${badgeHtml(f.status)}</div>
                 <div class="mt-2 flex flex-wrap gap-1.5 no-print">
                   <label class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white cursor-pointer">${hasPhoto(c) ? 'Change Photo' : 'Add Photo'}<input type="file" accept="image/*" class="hidden" onchange="updateClientPhoto('${c.id}', this)" /></label>
