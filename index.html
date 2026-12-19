@@ -197,12 +197,12 @@
      * =========================================================================
      */
     const firebaseConfig = {
-      apiKey: "AIzaSyDMnvicnWKMMedAlGPNBdVRMLSORRshiVw",
-      authDomain: "msronghangenterprise.firebaseapp.com",
-      projectId: "msronghangenterprise",
-      storageBucket: "msronghangenterprise.firebasestorage.app",
-      messagingSenderId: "463708027352",
-      appId: "1:463708027352:web:e0234236a9ef3b775b9aad",
+      apiKey: "AIzaSyA-G-ZtwkJ4binEwA0ZoMTPcYfumndcfxI",
+      authDomain: "mradvocateoffice.firebaseapp.com",
+      projectId: "mradvocateoffice",
+      storageBucket: "mradvocateoffice.firebasestorage.app",
+      messagingSenderId: "32542723895",
+      appId: "1:32542723895:web:c7641330218b467d2954b2",
     };
     const CLOUD = !String(firebaseConfig.apiKey).startsWith('PASTE');
     let fbAuth = null, fbDb = null;
@@ -812,6 +812,7 @@
       { id: 'payments', label: 'Payments', icon: 'credit-card' },
       { id: 'my-services', label: 'My Services', icon: 'layout-grid' },
       { id: 'services', label: 'Services', icon: 'scale' },
+      { id: 'edit-shortcut', label: 'Edit Shortcut', icon: 'link' },
       { id: 'documents', label: 'Documents', icon: 'folder-open' },
       { id: 'e-form', label: 'E-Form', icon: 'file-down' },
       { id: 'reports', label: 'Reports', icon: 'bar-chart-3' },
@@ -821,7 +822,7 @@
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
       const underCount = state.applications.filter(a => a.status !== 'Completed').length;
-      nav.innerHTML = NAV_ITEMS.filter(i => isAdmin() || i.id !== 'settings').map(item => {
+      nav.innerHTML = NAV_ITEMS.filter(i => isAdmin() || (i.id !== 'settings' && i.id !== 'edit-shortcut')).map(item => {
         const active = currentPage === item.id || (item.id === 'clients' && currentPage === 'client-profile');
         return `<button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${active ? 'bg-amber-500/20 text-amber-400 border-l-4 border-amber-400' : 'text-white/70 hover:bg-white/10 hover:text-white'}">
           <i data-lucide="${item.icon}" class="w-5 h-5 shrink-0"></i>
@@ -829,14 +830,11 @@
           ${item.id === 'under-process' && underCount > 0 ? `<span class="px-2 py-0.5 text-[10px] rounded-full bg-amber-500/25 text-amber-300 font-bold">${underCount}</span>` : ''}
         </button>`;
       }).join('');
-      const myBtn = nav.querySelector('button[onclick="navigate(\'my-services\')"]');
-      const act = state.shortcuts.filter(s => s.status !== 'Inactive');
-      if (myBtn && act.length) myBtn.insertAdjacentHTML('afterend', `<div class="ml-5 pl-2 border-l border-white/10 max-h-48 overflow-y-auto no-scrollbar space-y-0.5">${act.map(s => `<a href="${escAttr(s.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-white/60 hover:text-white hover:bg-white/10">${scIcon(s, 'w-5 h-5')}<span class="truncate">${escAttr(s.name)}</span></a>`).join('')}</div>`);
       lucide.createIcons();
     }
 
     function navigate(page, clientId = null) {
-      if (page === 'settings' && !isAdmin()) { showToast('Only an admin can open Settings'); return; }
+      if ((page === 'settings' || page === 'edit-shortcut') && !isAdmin()) { showToast('Only an admin can open Settings'); return; }
       const prevPage = currentPage;
       if (LIST_KEY[page] && prevPage !== 'client-profile') delete listUI[LIST_KEY[page]];   // fresh page 1 unless returning from a profile
       currentPage = page;
@@ -870,7 +868,7 @@
         const mk = (c, a, tot) => {
           const paid = a ? appPaid(a.id) : '';
           return {
-            'Customer ID': c.id, 'Full Name': c.fullName, "Father's Name": c.fatherName || '', 'Age': c.age || '', 'Phone': c.phone || '', 'Email': c.email || '',
+            'Customer ID': c.id, 'Full Name': c.fullName, "Father's Name": c.fatherName || '', 'Age': custAge(c) || '', 'Date of Birth': dobText(c.dob), 'Phone': c.phone || '', 'Email': c.email || '',
             'Address': c.address || '', 'Profession': c.profession || '', 'Registration Date': c.registrationDate || '',
             'Application ID': a ? a.id : '', 'Service ID': a ? a.serviceId : '', 'Service': a ? a.serviceName : '', 'Department': a ? a.department : '',
             'Applied Date': a ? a.applicationDate : '', 'Days Elapsed': a ? (appDays(a) ?? '') : '', 'Status': a ? a.status : '',
@@ -964,7 +962,7 @@
               }
               clientKey[key] = cid;
               if (!inClients.find(c => c.id === cid)) {
-                inClients.push({ id: cid, fullName: name, fatherName: str(val(r, "Father's Name", 'Father Name', 'Father')), age: num(val(r, 'Age')), phone, email: str(val(r, 'Email')), address: str(val(r, 'Address')), profession: str(val(r, 'Profession')), registrationDate: normDate(val(r, 'Registration Date')) || today() });
+                inClients.push({ id: cid, fullName: name, fatherName: str(val(r, "Father's Name", 'Father Name', 'Father')), age: num(val(r, 'Age')), dob: ((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '')(normDate(val(r, 'Date of Birth', 'DOB'))), phone, email: str(val(r, 'Email')), address: str(val(r, 'Address')), profession: str(val(r, 'Profession')), registrationDate: normDate(val(r, 'Registration Date')) || today() });
               }
               const sName = str(val(r, 'Service', 'Service Name'));
               let aid = str(val(r, 'Application ID'));
@@ -1023,7 +1021,29 @@
       input.value = '';
     }
 
+    // --- DATE OF BIRTH helpers (typed as DDMMYYYY, stored as YYYY-MM-DD) ---
+    function dobInput(el) {
+      const d = el.value.replace(/\D/g, '').slice(0, 8);
+      el.value = d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+    }
+    function parseDob(s) {
+      const d = String(s || '').replace(/\D/g, ''); if (d.length !== 8) return '';
+      const dd = +d.slice(0, 2), mm = +d.slice(2, 4), yy = +d.slice(4), x = new Date(yy, mm - 1, dd);
+      if (yy < 1900 || x.getFullYear() !== yy || x.getMonth() !== mm - 1 || x.getDate() !== dd || x > new Date()) return '';
+      return yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+    }
+    const dobText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+    function ageFromDob(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return '';
+      const n = new Date(); let a = n.getFullYear() - m[1];
+      if (n.getMonth() + 1 < +m[2] || (n.getMonth() + 1 === +m[2] && n.getDate() < +m[3])) a--;
+      return a >= 0 ? a : '';
+    }
+    const custAge = (c) => c.dob ? ageFromDob(c.dob) : (c.age || '');
+    const custAgeText = (c) => (custAge(c) !== '' ? custAge(c) + ' yrs' : '— yrs') + (c.dob ? ' • DOB ' + dobText(c.dob) : '');
+
     // --- MY SERVICES (shortcut links) ---
+    const scSerial = (s) => Number(s.serial) || 9999;
     let scEditId = null, scIconTmp = '';
     function scUrl(u) {
       u = String(u || '').trim(); if (!u) return '';
@@ -1055,10 +1075,12 @@
     function saveShortcut(e) {
       e.preventDefault(); if (!adminOnly()) return;
       const f = e.target.elements, name = f.sname.value.trim(), url = scUrl(f.surl.value);
+      const serial = parseInt(f.sserial.value, 10);
+      if (!(serial > 0)) { showToast('Enter a Serial No. (1, 2, 3...)'); return; }
       if (!name || !url) { showToast('Enter a service name and a valid link (https://...)'); return; }
       const s = scEditId && state.shortcuts.find(x => x.id === scEditId);
-      if (s) { s.name = name; s.url = url; s.status = f.sstatus.value; if (scIconTmp) s.iconDataUrl = scIconTmp; }
-      else state.shortcuts.push({ id: 'SC-' + Date.now(), name, url, status: f.sstatus.value, iconDataUrl: scIconTmp });
+      if (s) { s.name = name; s.url = url; s.status = f.sstatus.value; s.serial = serial; s.priority = f.spri.value; if (scIconTmp) s.iconDataUrl = scIconTmp; }
+      else state.shortcuts.push({ id: 'SC-' + Date.now(), name, url, status: f.sstatus.value, serial, priority: f.spri.value, iconDataUrl: scIconTmp });
       scEditId = null; scIconTmp = ''; saveState(); renderSidebar(); renderPage(); showToast('Service saved');
     }
     function editShortcut(id) { if (!adminOnly()) return; scEditId = id; scIconTmp = ''; renderPage(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -1068,8 +1090,8 @@
       const s = state.shortcuts.find(x => x.id === id); if (!s || !confirm(`Delete "${s.name}" from My Services?`)) return;
       state.shortcuts = state.shortcuts.filter(x => x.id !== id); saveState(); renderSidebar(); renderPage(); showToast('Service deleted');
     }
-    function renderMyServices(main, card) {
-      const list = [...state.shortcuts].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    function renderEditShortcut(main, card) {
+      const list = [...state.shortcuts].sort((a, b) => scSerial(a) - scSerial(b) || String(a.id).localeCompare(String(b.id)));
       const ed = scEditId && state.shortcuts.find(x => x.id === scEditId), adm = isAdmin();
       const link = (s, inner, cls) => `<a href="${escAttr(s.url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${inner}</a>`;
       const inp = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-900';
@@ -1077,16 +1099,15 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-xl bg-amber-500 text-slate-900 flex items-center justify-center"><i data-lucide="layout-grid" class="w-6 h-6"></i></div>
-            <div><h2 class="text-lg font-bold">My Services</h2><p class="text-xs opacity-70">Your shortcut links. Click a tile (or a name in the sidebar) to open the website in a new tab.</p></div>
+            <div><h2 class="text-lg font-bold">Edit Shortcuts for My Service</h2><p class="text-xs opacity-70">Add, change or remove the shortcuts shown on the My Services page.</p></div>
           </div>
           ${adm ? `<button onclick="newShortcut()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900">+ Add New Service</button>` : ''}
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">${list.filter(s => s.status !== 'Inactive').map(s => link(s, `${scIcon(s, 'w-12 h-12')}<span class="text-xs font-semibold">${escAttr(s.name)}</span>`, `p-4 rounded-xl shadow-sm ${card} flex flex-col items-center gap-2 text-center hover:shadow-md transition`)).join('') || '<p class="text-xs opacity-70 col-span-full">No active services yet.</p>'}</div>
         <div class="grid lg:grid-cols-3 gap-6 items-start">
           <div class="${adm ? 'lg:col-span-2' : 'lg:col-span-3'} rounded-xl shadow-sm ${card} overflow-x-auto">
             <table class="w-full text-xs text-left"><thead><tr class="bg-slate-100/70 text-slate-600"><th class="p-3.5">#</th><th class="p-3.5">Service Name</th><th class="p-3.5">Link / URL</th><th class="p-3.5">Status</th>${adm ? '<th class="p-3.5">Action</th>' : ''}</tr></thead>
-            <tbody>${list.map((s, i) => `<tr class="border-t border-slate-200/60"><td class="p-3.5">${i + 1}</td>
-              <td class="p-3.5"><div class="flex items-center gap-2">${scIcon(s, 'w-8 h-8')}<span class="font-semibold">${escAttr(s.name)}</span></div></td>
+            <tbody>${list.map((s, i) => `<tr class="border-t border-slate-200/60"><td class="p-3.5">${s.serial || i + 1}</td>
+              <td class="p-3.5"><div class="flex items-center gap-2">${scIcon(s, 'w-8 h-8')}<span class="font-semibold">${escAttr(s.name)}</span><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${s.priority === 'Popular' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}">${s.priority === 'Popular' ? 'Popular' : 'General'}</span></div></td>
               <td class="p-3.5 max-w-[220px] truncate">${link(s, escAttr(s.url), 'text-blue-600 hover:underline')}</td>
               <td class="p-3.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Inactive' ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-800'}">${s.status === 'Inactive' ? 'Inactive' : 'Active'}</span></td>
               ${adm ? `<td class="p-3.5 whitespace-nowrap"><button onclick="editShortcut('${s.id}')" class="p-1.5 rounded bg-blue-600 text-white mr-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button onclick="deleteShortcut('${s.id}')" class="p-1.5 rounded bg-rose-600 text-white" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>` : ''}</tr>`).join('') || `<tr><td colspan="5" class="p-6 text-center opacity-70">No services added yet.</td></tr>`}</tbody></table>
@@ -1095,6 +1116,8 @@
           ${adm ? `<form onsubmit="saveShortcut(event)" class="rounded-xl shadow-sm ${card} overflow-hidden">
             <div class="px-4 py-3 bg-slate-900 text-white text-sm font-bold">${ed ? 'Edit Service' : '+ Add New Service'}</div>
             <div class="p-4 space-y-3 text-xs">
+              <div><label class="block font-semibold mb-1">Serial No. *</label><input name="sserial" type="number" min="1" required value="${ed ? (ed.serial || '') : Math.max(0, ...state.shortcuts.map(x => Number(x.serial) || 0)) + 1}" placeholder="Enter No. 01 for ascending order to show" class="${inp}" /></div>
+              <div><label class="block font-semibold mb-1">Service Priority</label><select name="spri" class="${inp}"><option ${ed && ed.priority === 'Popular' ? 'selected' : ''}>Popular</option><option ${ed && ed.priority === 'Popular' ? '' : 'selected'}>General</option></select></div>
               <div><label class="block font-semibold mb-1">Service Name *</label><input name="sname" required value="${escAttr(ed ? ed.name : '')}" placeholder="Enter service name" class="${inp}" /></div>
               <div><label class="block font-semibold mb-1">Service Link (URL) *</label><input name="surl" required value="${escAttr(ed ? ed.url : '')}" placeholder="https://example.com" class="${inp}" /></div>
               <div><label class="block font-semibold mb-1">Icon Image</label>
@@ -1106,6 +1129,36 @@
               ${ed ? `<button type="button" onclick="newShortcut()" class="w-full py-2 rounded-lg text-xs border border-slate-300">Cancel edit</button>` : ''}
             </div></form>` : ''}
         </div>`;
+    }
+
+    // --- MY SERVICES page: tiles that open the shortcut links ---
+    let msQ = '', msPri = 'All', msSort = 'recent', msView = 'cards';
+    function msGrid() {
+      const el = document.getElementById('ms-grid'); if (!el) return;
+      const card = (THEMES[state.settings.theme] || THEMES.royalNavy).card, q = msQ.trim().toLowerCase();
+      const a = state.shortcuts.filter(s => s.status !== 'Inactive' && (msPri === 'All' || (s.priority || 'General') === msPri) && (!q || (s.name + ' ' + s.url).toLowerCase().includes(q)));
+      if (msSort === 'name') a.sort((x, y) => x.name.localeCompare(y.name));
+      else if (msSort === 'serial') a.sort((x, y) => scSerial(x) - scSerial(y));
+      else a.sort((x, y) => String(y.id).localeCompare(String(x.id)));
+      const open = (s, inner, cls) => `<a href="${escAttr(s.url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${inner}</a>`;
+      el.innerHTML = !a.length ? '<p class="text-xs opacity-70 p-4">No services found. Admins can add shortcuts from Edit Shortcut.</p>'
+        : msView === 'table'
+          ? `<div class="rounded-xl shadow-sm ${card} overflow-hidden">${a.map(s => open(s, `${scIcon(s, 'w-8 h-8')}<span class="font-semibold text-sm">${escAttr(s.name)}</span><span class="text-xs opacity-60 truncate ml-auto">${escAttr(s.url)}</span>`, 'flex items-center gap-3 px-4 py-3 border-b border-slate-200/60 hover:bg-slate-100/50')).join('')}</div>`
+          : `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">${a.map(s => open(s, `${scIcon(s, 'w-12 h-12')}<span class="text-xs font-semibold">${escAttr(s.name)}</span>`, `p-4 h-[105px] rounded-xl shadow-sm ${card} flex flex-col items-center justify-center gap-2 text-center hover:shadow-md transition`)).join('')}</div>`;
+    }
+    function msSet(k, v) {
+      if (k === 'q') msQ = v; else if (k === 'pri') msPri = v; else if (k === 'sort') msSort = v; else msView = v;
+      if (k === 'view') renderPage(); else msGrid();
+    }
+    function renderMyServices(main, card) {
+      const inp = 'px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-900 bg-white';
+      const vb = (v, l) => `<button onclick="msSet('view','${v}')" class="px-3 py-2 rounded-lg text-xs font-semibold ${msView === v ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}">${l}</button>`;
+      main.innerHTML = `<div class="p-3 rounded-xl shadow-sm ${card} flex flex-wrap items-center gap-2">
+        <input value="${escAttr(msQ)}" oninput="msSet('q', this.value)" placeholder="Search by service name or link..." class="${inp} flex-1 min-w-[180px]" />
+        <select onchange="msSet('pri', this.value)" class="${inp}">${['All', 'Popular', 'General'].map(o => `<option ${o === msPri ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        <select onchange="msSet('sort', this.value)" class="${inp}">${[['recent', 'Sort: Recently added'], ['serial', 'Sort: Serial no.'], ['name', 'Sort: Name A-Z']].map(([v, l]) => `<option value="${v}" ${v === msSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${vb('cards', 'Details')}${vb('table', 'Table')}</div><div id="ms-grid"></div>`;
+      msGrid();
     }
 
     // --- PAGE RENDERER ---
@@ -1123,6 +1176,7 @@
       else if (currentPage === 'completed') renderCompleted(main, card);
       else if (currentPage === 'payments') renderPayments(main, card);
       else if (currentPage === 'my-services') renderMyServices(main, card);
+      else if (currentPage === 'edit-shortcut') renderEditShortcut(main, card);
       else if (currentPage === 'services') renderServices(main, card);
       else if (currentPage === 'documents') renderDocuments(main, card);
       else if (currentPage === 'e-form') renderEForms(main, card);
@@ -1401,7 +1455,7 @@
                 ${badgeHtml(f.status)}
               </div>
               <p class="font-mono text-[10px] opacity-60">${c.id} • Registered ${c.registrationDate || '—'}</p>
-              <p><strong>S/O:</strong> ${c.fatherName || '—'} • ${c.age || '—'} yrs • ${c.profession || '—'}</p>
+              <p><strong>S/O:</strong> ${c.fatherName || '—'} • ${custAge(c) || '—'} yrs • ${c.profession || '—'}</p>
               <p><strong>Phone:</strong> ${c.phone} ${c.email ? ' • <strong>Email:</strong> ' + c.email : ''}</p>
               <p class="break-words"><strong>Address:</strong> ${c.address || '—'}</p>
               <p><strong>Service:</strong> ${f.primaryService}${f.appCount > 1 ? ' (+' + (f.appCount - 1) + ' more)' : ''}${f.latestApplied ? ' • <strong>Applied:</strong> ' + f.latestApplied : ''}</p>
@@ -1603,7 +1657,7 @@
               ${clientPhotoBox(c, 'w-24 h-32 rounded-lg text-2xl')}
               <div>
                 <h2 class="text-xl font-bold">${c.fullName} <span class="text-xs font-mono opacity-60">(${c.id})</span></h2>
-                <p class="text-xs opacity-70">S/O ${c.fatherName} • ${c.age} yrs • ${c.profession}</p>
+                <p class="text-xs opacity-70">S/O ${c.fatherName} • ${custAgeText(c)} • ${c.profession}</p>
                 <div class="mt-1">${badgeHtml(f.status)}</div>
                 <div class="mt-2 flex flex-wrap gap-1.5 no-print">
                   <label class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white cursor-pointer">${hasPhoto(c) ? 'Change Photo' : 'Add Photo'}<input type="file" accept="image/*" class="hidden" onchange="updateClientPhoto('${c.id}', this)" /></label>
@@ -1731,7 +1785,7 @@
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div><label class="block font-semibold mb-1">Full Name *</label><input name="fullName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
               <div><label class="block font-semibold mb-1">Father's Name *</label><input name="fatherName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
-              <div><label class="block font-semibold mb-1">Age</label><input name="age" type="number" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+              <div><label class="block font-semibold mb-1">Date of Birth (DDMMYYYY)</label><input name="dob" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" oninput="dobInput(this)" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
               <div><label class="block font-semibold mb-1">Phone Number *</label><input name="phone" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
               <div><label class="block font-semibold mb-1">Email</label><input name="email" type="email" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
               <div><label class="block font-semibold mb-1">Profession</label><input name="profession" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
@@ -1760,11 +1814,13 @@
     function saveNewClient(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const dobRaw = String(fd.get('dob') || '').trim(), dob = parseDob(dobRaw);
+      if (dobRaw && !dob) { showToast('Enter a valid Date of Birth as DDMMYYYY (example 15081994)'); return; }
       const cId = nextId(yearPrefix('CL'), state.clients);
       const aId = nextId(yearPrefix('APP'), state.applications);
       const srv = state.services.find(s => s.id === fd.get('serviceId'));
       const fullName = fd.get('fullName');
-      state.clients.unshift({ id: cId, fullName, fatherName: fd.get('fatherName'), age: Number(fd.get('age') || 0), phone: fd.get('phone'), email: fd.get('email'), address: fd.get('address'), profession: fd.get('profession'), registrationDate: today(), photoDataUrl: '' });
+      state.clients.unshift({ id: cId, fullName, fatherName: fd.get('fatherName'), dob, age: Number(ageFromDob(dob)) || 0, phone: fd.get('phone'), email: fd.get('email'), address: fd.get('address'), profession: fd.get('profession'), registrationDate: today(), photoDataUrl: '' });
       if (newClientPhoto) setClientPhoto(state.clients[0], newClientPhoto);
       state.applications.unshift({ id: aId, clientId: cId, serviceId: fd.get('serviceId'), serviceName: srv?.serviceName || 'Legal Service', applicationDate: today(), department: fd.get('department'), status: 'Application Submitted', totalFees: Number(fd.get('totalFees') || 0), expectedDate: '', completedDate: '', remarks: fd.get('remarks') });
       const paid = Number(fd.get('amountPaid') || 0);
