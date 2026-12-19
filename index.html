@@ -25,7 +25,10 @@
     body { font-family: 'Inter', sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #print-receipt-root { display: none; }
     @media print {
+      body.printing-receipt > *:not(#print-receipt-root) { display: none !important; }
+      body.printing-receipt #print-receipt-root { display: block !important; width: 380px; margin: 0 auto; padding: 12px; color: #000; }
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
     }
@@ -114,8 +117,8 @@
             <i id="sidebar-logo-icon" data-lucide="scale" class="w-5 h-5 text-amber-400"></i>
           </div>
           <div class="truncate">
-            <p id="sidebar-office-name" class="text-xs font-bold tracking-wide truncate">Serlongki Ronghang</p>
-            <p class="text-[10px] text-slate-400 truncate">CMS Portal</p>
+            <p id="sidebar-office-name" class="text-xs font-bold tracking-wide truncate">Ronghang Law Chambers</p>
+            <p class="text-[10px] text-slate-400 truncate">LCMS Portal</p>
           </div>
         </div>
         <button onclick="toggleMobileMenu(false)" class="lg:hidden p-1 text-white/70 hover:text-white">
@@ -740,10 +743,10 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
-    function openWhatsApp(phone, name) {
+    function openWhatsApp(phone, name, text) {
       const clean = String(phone).replace(/\D/g, '');
       const full = clean.length === 10 ? '91' + clean : clean;
-      const msg = encodeURIComponent(`Hello ${name}, this is regarding your legal application at ${state.settings.officeName}.`);
+      const msg = encodeURIComponent(text || `Hello ${name}, this is regarding your application at ${state.settings.officeName}.`);
       window.open(`https://wa.me/${full}?text=${msg}`, '_blank');
     }
 
@@ -1216,6 +1219,8 @@
       const ag = agSel && state.agents.find(a => a.id === agSel);
       if (ag) renderAgentDetail(main, card, ag); else { agSel = null; renderAgentList(main, card); }
     }
+    const agJs = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const agContact = (a, big) => !a.phone ? '' : `<a href="tel:${escAttr(a.phone)}" class="${big ? 'px-3 py-2 text-xs font-semibold' : 'p-1.5'} rounded-lg bg-blue-600 hover:bg-blue-700 text-white inline-flex items-center gap-1" title="Call"><i data-lucide="phone" class="w-3.5 h-3.5"></i>${big ? ' Call' : ''}</a> <button onclick="openWhatsApp('${agJs(a.phone)}', '${agJs(a.name)}', 'Hello ${agJs(a.name)}, this is from ${agJs(state.settings.officeName)}.')" class="${big ? 'px-3 py-2 text-xs font-semibold' : 'p-1.5'} rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1" title="WhatsApp"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>${big ? ' WhatsApp' : ''}</button>`;
     const agStat = (card, l, v) => `<div class="p-4 rounded-xl shadow-sm ${card}"><p class="text-[11px] opacity-70">${l}</p><p class="text-xl font-bold">${v}</p></div>`;
     const agInp = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-900 bg-white';
     function renderAgentList(main, card) {
@@ -1225,7 +1230,7 @@
         <div class="grid lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-2 rounded-xl shadow-sm ${card} overflow-x-auto">
             <table class="w-full text-xs text-left"><thead><tr class="bg-slate-100/70 text-slate-600"><th class="p-3.5">Agent</th><th class="p-3.5">Customers</th><th class="p-3.5">Total Fees</th><th class="p-3.5">Received</th><th class="p-3.5">Due</th><th class="p-3.5"></th></tr></thead>
-            <tbody>${rows.map(({ a, f }) => `<tr class="border-t border-slate-200/60"><td class="p-3.5"><button onclick="openAgent('${a.id}')" class="font-bold hover:underline text-left">${escAttr(a.name)}</button><div class="text-[10px] opacity-60">${escAttr(a.phone || '')}</div></td><td class="p-3.5 font-bold">${f.n}</td><td class="p-3.5">${fmt(f.fees)}</td><td class="p-3.5">${fmt(f.received)}</td><td class="p-3.5 font-bold ${f.due ? 'text-rose-600' : 'text-emerald-600'}">${fmt(f.due)}</td><td class="p-3.5"><button onclick="openAgent('${a.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white">Open</button></td></tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center opacity-70">No agents yet. Add your first agent.</td></tr>'}</tbody></table>
+            <tbody>${rows.map(({ a, f }) => `<tr class="border-t border-slate-200/60"><td class="p-3.5"><button onclick="openAgent('${a.id}')" class="font-bold hover:underline text-left">${escAttr(a.name)}</button><div class="text-[10px] opacity-60">${escAttr(a.phone || '')}</div></td><td class="p-3.5 font-bold">${f.n}</td><td class="p-3.5">${fmt(f.fees)}</td><td class="p-3.5">${fmt(f.received)}</td><td class="p-3.5 font-bold ${f.due ? 'text-rose-600' : 'text-emerald-600'}">${fmt(f.due)}</td><td class="p-3.5 whitespace-nowrap"><span class="inline-flex items-center gap-1.5">${agContact(a, false)}<button onclick="openAgent('${a.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white">Open</button></span></td></tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center opacity-70">No agents yet. Add your first agent.</td></tr>'}</tbody></table>
           </div>
           <form onsubmit="saveAgent(event)" class="rounded-xl shadow-sm ${card} overflow-hidden">
             <div class="px-4 py-3 bg-slate-900 text-white text-sm font-bold">+ Add New Agent</div>
@@ -1244,7 +1249,7 @@
           <div><button onclick="agSel = null; renderPage()" class="text-xs underline opacity-70">&larr; Back to Agents</button>
             <h2 class="text-lg font-bold">${escAttr(ag.name)} <span class="text-xs font-mono opacity-60">(${ag.id})</span></h2>
             <p class="text-xs opacity-70">${escAttr(ag.phone || '')}${ag.address ? ' • ' + escAttr(ag.address) : ''}</p></div>
-          <button onclick="deleteAgent('${ag.id}')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white">Delete Agent</button>
+          <div class="flex flex-wrap gap-2">${agContact(ag, true)}<button onclick="deleteAgent('${ag.id}')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white">Delete Agent</button></div>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${agStat(card, 'Customers', f.n)}${agStat(card, 'Total Fees', fmt(f.fees))}${agStat(card, 'Received', fmt(f.received))}${agStat(card, 'Agent Owes You', `<span class="${f.due ? 'text-rose-600' : 'text-emerald-600'}">${fmt(f.due)}</span>`)}</div>
         <div class="grid lg:grid-cols-3 gap-6 items-start">
@@ -2421,12 +2426,43 @@
       list.sort((a, b) => (String(b.paymentDate || '') + '|' + b.id).localeCompare(String(a.paymentDate || '') + '|' + a.id));
       openReceiptModal(list[0].id);
     }
+    function printReceipt() {
+      const el = document.getElementById('receipt-sheet'); if (!el) return;
+      const root = document.createElement('div'); root.id = 'print-receipt-root';
+      root.innerHTML = el.outerHTML.replace('id="receipt-sheet"', '');
+      document.body.appendChild(root); document.body.classList.add('printing-receipt');
+      const done = () => { document.body.classList.remove('printing-receipt'); root.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done); window.print();
+    }
+    function loadHtml2Canvas() {
+      if (window.html2canvas) return Promise.resolve();
+      return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    }
+    async function sendReceiptWhatsApp(paymentId) {
+      const p = state.payments.find(x => x.id === paymentId), c = p && state.clients.find(x => x.id === p.clientId);
+      const el = document.getElementById('receipt-sheet'); if (!p || !el) return;
+      showToast('Preparing receipt image...');
+      try {
+        await loadHtml2Canvas();
+        const cv = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+        const file = new File([blob], `Receipt-${p.id}.png`, { type: 'image/png' });
+        const text = `Receipt ${p.id} - ${state.settings.officeName}\nReceived ${fmt(p.amount)}. Balance due ${fmt(getClientFin(p.clientId).balance)}. Thank you!`;
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }   // phones: pick WhatsApp
+        let copied = false;
+        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (e) { /* download instead */ }
+        if (!copied) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); }
+        const clean = String(c?.phone || '').replace(/\D/g, ''), num = clean.length === 10 ? '91' + clean : clean;
+        window.open(`https://wa.me/${num}?text=${encodeURIComponent(text)}`, '_blank');
+        showToast(copied ? 'Receipt image copied. In WhatsApp press Ctrl+V, then Send.' : 'Receipt image downloaded. Attach it in the WhatsApp chat.');
+      } catch (e) { if (!e || e.name !== 'AbortError') showToast('Could not create the receipt image. Check your internet and try again.'); }
+    }
     function openReceiptModal(paymentId) {
       const p = state.payments.find(x => x.id === paymentId);
       const c = state.clients.find(x => x.id === p.clientId);
       const f = getClientFin(p.clientId);
       const s = state.settings;
-      showDynamicModal(`<div class="text-xs space-y-2">
+      showDynamicModal(`<div class="text-xs space-y-2"><div id="receipt-sheet" class="space-y-2 bg-white p-3">
         <div class="text-center border-b-2 border-amber-500 pb-3 mb-3">
           ${s.logoDataUrl ? `<img src="${s.logoDataUrl}" class="h-12 mx-auto mb-1 object-contain" />` : ''}
           <h3 class="text-base font-extrabold">${s.advocateName}</h3>
@@ -2440,7 +2476,8 @@
         <div class="flex justify-between"><span>Method:</span><span>${p.paymentMethod}</span></div>
         <div class="flex justify-between text-sm font-extrabold border-t pt-2"><span>Amount Paid:</span><span class="text-emerald-700">${fmt(p.amount)}</span></div>
         <div class="flex justify-between"><span>Balance Due:</span><strong class="text-rose-600">${fmt(f.balance)}</strong></div>
-        <div class="flex justify-end gap-2 pt-4 no-print"><button onclick="closeModal('dynamic-modal')" class="px-4 py-2 rounded-lg bg-slate-100">Close</button><button onclick="window.print()" class="px-4 py-2 rounded-lg bg-amber-500 font-semibold">Print Receipt</button></div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 pt-4 no-print"><button onclick="closeModal('dynamic-modal')" class="px-4 py-2 rounded-lg bg-slate-100">Close</button><button onclick="sendReceiptWhatsApp('${p.id}')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold">WhatsApp</button><button onclick="printReceipt()" class="px-4 py-2 rounded-lg bg-amber-500 font-semibold">Print Receipt</button></div>
       </div>`);
     }
 
