@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSC Management System (Customers & Services)</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (Excel Import/Export) CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Firebase (Auth + Firestore database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden items-center gap-2 px-4 py-3 rounded-xl shadow-xl bg-slate-900 text-white text-sm border border-amber-400/50 no-print">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- ===================== LOGIN VIEW ===================== -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div id="login-wallpaper" class="absolute inset-0 bg-cover bg-center bg-slate-900"></div>
+    <div id="login-overlay" class="absolute inset-0 bg-slate-900/75"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div id="login-header" class="bg-slate-900 p-6 sm:p-8 text-center border-b-4 border-amber-500">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center overflow-hidden">
+          <img id="login-logo-img" src="" alt="Office Logo" class="w-full h-full object-contain hidden" />
+          <i id="login-logo-icon" data-lucide="globe" class="w-9 h-9 text-amber-400"></i>
+        </div>
+        <h1 id="login-advocate-name" class="text-xl font-bold text-white tracking-wide">RONGHANG CSC</h1>
+        <p id="login-office-name" class="text-xs uppercase tracking-widest text-amber-400 mt-1">Common Service Centre</p>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <h2 id="login-heading" class="text-lg font-bold text-slate-900">CSC Management System</h2>
+        <p id="login-welcome" class="text-xs text-slate-500 mt-1 mb-6">Authorized portal for customer records, service shortcuts, fee ledgers, and documentation.</p>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Operator / Admin Email</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <input id="login-email" type="email" required value="admin@ronghangcsc.in"
+                class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <input id="login-password" type="password" required value="CSC@2026"
+                class="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <button type="button" onclick="toggleLoginPassword()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                <i id="pwd-eye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
+              <input id="remember-me" type="checkbox" checked class="rounded border-slate-300" /> Remember me
+            </label>
+            <button type="button" onclick="openModal('forgot-modal')" class="font-semibold text-amber-700 hover:underline">Forgot Password?</button>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 transition shadow-sm">
+            Sign In / Enter Dashboard
+          </button>
+        </form>
+
+        <div class="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 text-center">
+          <span id="login-hint">Demo mode: data is saved in this browser only. Firebase is connected when apiKey is configured.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APP VIEW ===================== -->
+  <div id="app-view" class="hidden min-h-screen flex">
+    <div id="mobile-backdrop" onclick="toggleMobileMenu(false)" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden no-print"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 flex flex-col bg-slate-900 text-slate-100 -translate-x-full lg:translate-x-0 transition-transform duration-300 no-print">
+      <div class="h-16 flex items-center justify-between px-4 border-b border-white/10">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 overflow-hidden">
+            <img id="sidebar-logo-img" src="" alt="Logo" class="w-full h-full object-contain hidden" />
+            <i id="sidebar-logo-icon" data-lucide="globe" class="w-5 h-5 text-amber-400"></i>
+          </div>
+          <div class="truncate">
+            <p id="sidebar-office-name" class="text-xs font-bold tracking-wide truncate">Ronghang CSC</p>
+            <p class="text-[10px] text-slate-400 truncate">CSC Portal</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileMenu(false)" class="lg:hidden p-1 text-white/70 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-3 px-2 space-y-1 no-scrollbar"></nav>
+
+      <div class="p-2 border-t border-white/10">
+        <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-rose-300 hover:bg-rose-500/20 transition">
+          <i data-lucide="log-out" class="w-5 h-5 shrink-0"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header id="top-header" class="h-16 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 bg-white border-b border-slate-200 no-print">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileMenu(true)" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-200/50">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h1 id="page-title" class="text-base sm:text-lg font-bold">Dashboard</h1>
+            <p id="header-subtitle" class="text-[11px] hidden sm:block text-slate-500">SERLONGKI RONGHANG • CSC Operator</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportExcel()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs border border-slate-300 bg-white text-slate-800 hover:bg-slate-50">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export Excel
+          </button>
+          <button onclick="navigate('add-customer')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900">
+            <i data-lucide="plus" class="w-4 h-4"></i> <span class="hidden sm:inline">New Customer</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6"></main>
+    </div>
+  </div>
+
+  <!-- ===================== MODALS ===================== -->
+  <div id="forgot-modal" class="fixed inset-0 z-50 hidden bg-black/60 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl text-slate-900">
+      <h3 class="text-lg font-bold">Password Recovery</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Enter your registered email to receive a password reset link (when Firebase Auth is connected).</p>
+      <input id="forgot-email" type="email" placeholder="admin@ronghangcsc.in" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-4" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('forgot-modal')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button onclick="sendResetLink()" class="px-4 py-2 text-xs font-semibold bg-amber-500 text-slate-900 rounded-lg">Send Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dynamic-modal" class="fixed inset-0 z-50 hidden bg-black/60 items-center justify-center p-4 no-print">
+    <div id="dynamic-modal-content" class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl text-slate-900 max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-G-ZtwkJ4binEwA0ZoMTPcYfumndcfxI",
+      authDomain: "mradvocateoffice.firebaseapp.com",
+      projectId: "mradvocateoffice",
+      storageBucket: "mradvocateoffice.firebasestorage.app",
+      messagingSenderId: "32542723895",
+      appId: "1:32542723895:web:c7641330218b467d2954b2",
+    };
+    const CLOUD = !String(firebaseConfig.apiKey).startsWith('PASTE');
+    let fbAuth = null, fbDb = null;
+    if (CLOUD) {
+      firebase.initializeApp(firebaseConfig);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+    }
+
+    const BRANDING_FIELDS = ['logoDataUrl', 'wallpaperDataUrl', 'advocateName', 'officeName', 'loginHeading', 'loginWelcome', 'designation', 'theme'];
+    const BRAND_CACHE_KEY = 'csc_lcms_brand_v1';
+    function pickBranding(o) {
+      const out = {};
+      BRANDING_FIELDS.forEach(k => { out[k] = (o && o[k] !== undefined && o[k] !== null) ? o[k] : ''; });
+      return out;
+    }
+    function cacheBranding() {
+      try { localStorage.setItem(BRAND_CACHE_KEY, JSON.stringify(pickBranding(state.settings))); } catch (e) {}
+    }
+    function overlayBranding(data) {
+      BRANDING_FIELDS.forEach(k => { if (data && data[k]) state.settings[k] = data[k]; });
+    }
+    let brandingPre = null;
+    async function loadPublicBranding() {
+      try {
+        const raw = localStorage.getItem(BRAND_CACHE_KEY);
+        if (raw) { overlayBranding(JSON.parse(raw)); applyBranding(); }
+      } catch (e) {}
+      if (!CLOUD) return;
+      try {
+        const d = await fbDb.collection('public').doc('branding').get();
+        if (d.exists) { brandingPre = d.data(); overlayBranding(d.data()); applyBranding(); cacheBranding(); }
+      } catch (e) {}
+    }
+
+    const THEMES = {
+      royalNavy: { name: 'Royal Navy', desc: 'Navy blue, white & gold', sidebar: 'bg-slate-900 text-slate-100', page: 'bg-slate-50 text-slate-900', card: 'bg-white border border-slate-200', header: 'bg-white border-b border-slate-200', swatch: ['#0f172a', '#f59e0b', '#ffffff'] },
+      professionalBlue: { name: 'Professional Blue', desc: 'Corporate blue & white', sidebar: 'bg-blue-900 text-blue-50', page: 'bg-slate-50 text-slate-900', card: 'bg-white border border-slate-200', header: 'bg-white border-b border-slate-200', swatch: ['#1e3a8a', '#0284c7', '#ffffff'] },
+      emeraldGreen: { name: 'Emerald Green', desc: 'Emerald & crisp white', sidebar: 'bg-emerald-950 text-emerald-50', page: 'bg-stone-50 text-slate-900', card: 'bg-white border border-stone-200', header: 'bg-white border-b border-stone-200', swatch: ['#064e3b', '#10b981', '#ffffff'] },
+      darkMode: { name: 'Dark Mode', desc: 'Sleek charcoal & gold', sidebar: 'bg-zinc-950 text-zinc-100', page: 'bg-zinc-900 text-zinc-100', card: 'bg-zinc-800 border border-zinc-700 text-zinc-100', header: 'bg-zinc-950 border-b border-zinc-800 text-zinc-100', swatch: ['#09090b', '#f59e0b', '#27272a'] },
+      classicLegal: { name: 'Classic Legal', desc: 'Mahogany brown & cream', sidebar: 'bg-[#3e2723] text-[#fdf8f0]', page: 'bg-[#fdf8f0] text-[#2c1810]', card: 'bg-white border border-[#e7dccb]', header: 'bg-[#fffdf9] border-b border-[#e7dccb]', swatch: ['#3e2723', '#b45309', '#fdf8f0'] }
+    };
+
+    const APP_STATUSES = [
+      'Application Not Started', 'Documents Pending', 'Documents Received',
+      'Application Submitted', 'Under Verification', 'Waiting for Approval',
+      'Ready for Collection', 'Completed'
+    ];
+
+    const DEFAULT_SERVICE_SHORTCUTS = [
+      { id: 'SC-1', name: 'CSC Dashboard', url: 'https://digitalseva.csc.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'globe' },
+      { id: 'SC-2', name: 'Aadhaar Services', url: 'https://uidai.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'fingerprint' },
+      { id: 'SC-3', name: 'PAN Services', url: 'https://www.incometax.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'credit-card' },
+      { id: 'SC-4', name: 'DigiLocker', url: 'https://digilocker.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'cloud' },
+      { id: 'SC-5', name: 'UMANG Services', url: 'https://web.umang.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'smartphone' },
+      { id: 'SC-6', name: 'EPFO Services', url: 'https://www.epfindia.gov.in', status: 'Active', iconDataUrl: '', iconKey: 'shield' },
+      { id: 'SC-7', name: 'IRCTC Services', url: 'https://www.irctc.co.in', status: 'Active', iconDataUrl: '', iconKey: 'train' },
+      { id: 'SC-8', name: 'FASTag Recharge', url: 'https://www.fastag.in', status: 'Active', iconDataUrl: '', iconKey: 'car' }
+    ];
+
+    const DEFAULT_STATE = {
+      settings: {
+        advocateName: 'RONGHANG CSC',
+        designation: 'CSC Operator & Digital Services',
+        officeName: 'Common Service Centre',
+        officeAddress: 'Donkamokam, West Karbi Anglong, Assam - 782485',
+        officePhone: '+91 94350 12345',
+        officeEmail: 'office@ronghangcsc.in',
+        logoDataUrl: '',
+        wallpaperDataUrl: '',
+        loginHeading: 'CSC Management System',
+        loginWelcome: 'Authorized portal for customer records, service shortcuts, fee ledgers, and documentation.',
+        theme: 'royalNavy'
+      },
+      services: [
+        { id: 'SRV-1', serviceName: 'Affidavit for PRC/Domicile', description: 'Sworn affidavit for Permanent Resident or Domicile Certificate.', defaultFees: 500, estimatedTime: '2-3 Days', category: 'Affidavit', isActive: true },
+        { id: 'SRV-2', serviceName: 'Permanent Resident Certificate', description: 'Complete filing and verification support for PRC application.', defaultFees: 1500, estimatedTime: '15-20 Days', category: 'Certificate', isActive: true },
+        { id: 'SRV-3', serviceName: 'Income Certificate Affidavit', description: 'Declaration affidavit for government schemes.', defaultFees: 400, estimatedTime: '1-2 Days', category: 'Affidavit', isActive: true },
+        { id: 'SRV-4', serviceName: 'Name Correction Affidavit', description: 'Affidavit for spelling mismatch across academic or ID records.', defaultFees: 800, estimatedTime: '3-5 Days', category: 'Affidavit', isActive: true },
+        { id: 'SRV-5', serviceName: 'Land-Related Affidavit', description: 'Declaration for land mutation, partition, or NOC verification.', defaultFees: 1200, estimatedTime: '5-7 Days', category: 'Property', isActive: true },
+        { id: 'SRV-9', serviceName: 'Land Holding Documents', description: 'Land holding certificate / patta & related land record documents.', defaultFees: 1000, estimatedTime: '7-10 Days', category: 'Land', isActive: true }
+      ],
+      serviceShortcuts: DEFAULT_SERVICE_SHORTCUTS,
+      customers: [
+        { id: 'CUS-2026-0001', operatorUid: '', fullName: 'Rahul Teron', fatherName: 'Biren Teron', age: 32, phone: '9854123401', email: 'rahul.teron@email.com', address: 'Ward No. 4, Donkamukam, Karbi Anglong', profession: 'Teacher', registrationDate: '2026-01-12' },
+        { id: 'CUS-2026-0002', operatorUid: '', fullName: 'Amit Ronghang', fatherName: 'Suren Ronghang', age: 28, phone: '9435112233', email: 'amit.r@email.com', address: 'Diphu Town, Near Stadium, Assam', profession: 'Business', registrationDate: '2026-02-05' }
+      ],
+      applications: [
+        { id: 'APP-2026-0001', customerId: 'CUS-2026-0001', serviceId: 'SRV-2', serviceName: 'Permanent Resident Certificate', applicationDate: '2026-01-12', department: 'DC Office, Hamren', status: 'Completed', totalFees: 1500, expectedDate: '2026-01-30', completedDate: '2026-01-28', remarks: 'Verified & delivered.' },
+        { id: 'APP-2026-0002', customerId: 'CUS-2026-0002', serviceId: 'SRV-5', serviceName: 'Land-Related Affidavit', applicationDate: '2026-02-05', department: 'Executive Magistrate Court', status: 'Under Verification', totalFees: 1200, expectedDate: '2026-05-25', completedDate: '', remarks: 'Awaiting CO report.' }
+      ],
+      payments: [
+        { id: 'TXN-2026-001', customerId: 'CUS-2026-0001', applicationId: 'APP-2026-0001', amount: 1500, paymentMethod: 'UPI', paymentDate: '2026-01-12', notes: 'Full payment via GPay' },
+        { id: 'TXN-2026-002', customerId: 'CUS-2026-0002', applicationId: 'APP-2026-0002', amount: 500, paymentMethod: 'Cash', paymentDate: '2026-02-05', notes: 'Advance received' }
+      ],
+      documents: [],
+      eforms: [
+        { id: 'EF-1', title: 'Caste Application Form', fileName: 'e-formscasteapplication.pdf', url: 'assets/e-formscasteapplication.pdf', category: 'Certificate', description: 'Official application form for ST/SC/OBC Caste Certificate.', isDefault: true },
+        { id: 'EF-2', title: 'Delayed Birth Application Form', fileName: 'e-formsdelayedbithapplication.pdf', url: 'assets/e-formsdelayedbithapplication.pdf', category: 'Birth & Age', description: 'Official application form for Delayed Birth Registration.', isDefault: true }
+      ],
+      activities: [
+        { id: 'ACT-1', type: 'payment', text: 'Payment of ₹1,500 received from Rahul Teron (UPI)', time: '2 hours ago' },
+        { id: 'ACT-2', type: 'customer', text: 'New customer registered: Amit Ronghang (CUS-2026-0002)', time: '1 day ago' }
+      ]
+    };
+
+    const STORAGE_KEY = 'csc_lcms_html_v1';
+    const COLLECTIONS = ['customers', 'applications', 'payments', 'documents', 'services', 'serviceShortcuts', 'eforms', 'activities'];
+    const MAX_DOC_BYTES = 700 * 1024;
+    let state = loadState();
+    let currentPage = 'dashboard';
+    let selectedCustomerId = null;
+    let chartYear = String(new Date().getFullYear());
+    let chartInstances = [];
+    let cloudSnapshot = {};
+    let syncTimer = null, syncing = false, syncAgain = false;
+    let editingShortcutId = null;
+    let pendingShortcutIcon = '';
+
+    function emptyState() {
+      const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      s.customers = []; s.applications = []; s.payments = []; s.documents = []; s.activities = [];
+      return s;
+    }
+
+    function loadState() {
+      if (CLOUD) return emptyState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.serviceShortcuts) parsed.serviceShortcuts = JSON.parse(JSON.stringify(DEFAULT_SERVICE_SHORTCUTS));
+          if (!parsed.customers && parsed.clients) parsed.customers = parsed.clients;
+          return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      if (CLOUD) {
+        cacheBranding();
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(syncToCloud, 600);
+        return;
+      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Storage quota full! Export Excel backup.'); }
+    }
+
+    const clean = (o) => JSON.parse(JSON.stringify(o));
+    const SERVER_TS = () => firebase.firestore.FieldValue.serverTimestamp();
+    const escAttr = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    const IDB = {
+      _db: null,
+      open() {
+        if (this._db) return Promise.resolve(this._db);
+        return new Promise((res, rej) => {
+          try {
+            const r = indexedDB.open('csc-lcms-cache', 1);
+            r.onupgradeneeded = () => r.result.createObjectStore('kv');
+            r.onsuccess = () => { this._db = r.result; res(r.result); };
+            r.onerror = () => rej(r.error);
+          } catch (e) { rej(e); }
+        });
+      },
+      async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } },
+      async set(k, v) { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); } catch (e) {} },
+      async clear() { try { const db = await this.open(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').clear(); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); } catch (e) {} }
+    };
+
+    const photoCache = {};
+    const blobDirty = {};
+    const hasPhoto = (c) => !!(c.photoDataUrl || c.photoV);
+    const photoSrc = (c) => c.photoDataUrl || photoCache[c.id] || '';
+    function setCustomerPhoto(c, dataUrl) {
+      if (CLOUD) {
+        photoCache[c.id] = dataUrl; c.photoV = Date.now(); c.photoDataUrl = '';
+        blobDirty['photo-' + c.id] = dataUrl;
+        IDB.set('photo:' + c.id + ':' + c.photoV, dataUrl);
+      } else c.photoDataUrl = dataUrl;
+    }
+    function clearCustomerPhoto(c) {
+      if (CLOUD) { delete photoCache[c.id]; if (c.photoV) blobDirty['photo-' + c.id] = null; c.photoV = 0; }
+      c.photoDataUrl = '';
+    }
+    function showPhotoInPage(id, src) {
+      document.querySelectorAll('[data-photo]').forEach(el => {
+        if (el.dataset.photo === id && el.isConnected) {
+          el.outerHTML = `<img src="${src}" alt="${escAttr(el.dataset.name)}" class="${el.dataset.cls} object-cover border border-slate-300 shrink-0" />`;
+        }
+      });
+    }
+    async function hydratePhotos() {
+      if (!CLOUD) return;
+      const els = [...document.querySelectorAll('[data-photo]')].filter(el => !el.dataset.busy);
+      if (!els.length) return;
+      els.forEach(el => { el.dataset.busy = '1'; });
+      const want = {};
+      els.forEach(el => { want[el.dataset.photo] = el.dataset.v; });
+      const missing = [];
+      for (const id of Object.keys(want)) {
+        const src = photoCache[id] || blobDirty['photo-' + id] || await IDB.get('photo:' + id + ':' + want[id]);
+        if (src) { photoCache[id] = src; showPhotoInPage(id, src); } else missing.push(id);
+      }
+      for (let i = 0; i < missing.length; i += 10) {
+        const ids = missing.slice(i, i + 10);
+        try {
+          const snap = await fbDb.collection('blobs').where(firebase.firestore.FieldPath.documentId(), 'in', ids.map(x => 'photo-' + x)).get();
+          snap.forEach(d => {
+            const id = d.id.slice(6);
+            const src = d.data().data;
+            if (src) { photoCache[id] = src; IDB.set('photo:' + id + ':' + want[id], src); showPhotoInPage(id, src); }
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function loadCloudState() {
+      const uid = fbAuth.currentUser.uid;
+      const s = emptyState();
+      const setSnap = {};
+
+      // Load customers allowed by Firestore rules (operatorUid == uid, or all if admin)
+      const cSnap = await fbDb.collection('customers').where('operatorUid', '==', uid).get().catch(() => fbDb.collection('customers').get());
+      cSnap.forEach(d => {
+        const data = Object.assign({}, d.data(), { id: d.id });
+        delete data._u;
+        s.customers.push(data);
+        setSnap['customers/' + d.id] = JSON.stringify(clean(data));
+      });
+
+      // Load service shortcuts from Firestore `services` (with fallback to defaults)
+      try {
+        const srvSnap = await fbDb.collection('services').get();
+        const loaded = [];
+        srvSnap.forEach(d => {
+          const data = Object.assign({}, d.data(), { id: d.id });
+          if (data.url) loaded.push(data);
+        });
+        s.serviceShortcuts = loaded.length ? loaded : JSON.parse(JSON.stringify(DEFAULT_SERVICE_SHORTCUTS));
+        loaded.forEach(rec => { setSnap['services/' + rec.id] = JSON.stringify(clean(rec)); });
+      } catch (e) {
+        s.serviceShortcuts = JSON.parse(JSON.stringify(DEFAULT_SERVICE_SHORTCUTS));
+      }
+
+      const cached = await IDB.get('cache:' + uid);
+      if (cached && cached.data) {
+        ['applications', 'payments', 'documents', 'activities', 'eforms'].forEach(k => {
+          if (Array.isArray(cached.data[k])) s[k] = cached.data[k];
+        });
+      }
+
+      state = s;
+      cloudSnapshot = setSnap;
+      cacheBranding();
+    }
+
+    async function commitOps(list) {
+      let i = 0;
+      while (i < list.length) {
+        const batch = fbDb.batch(), chunk = [];
+        let size = 0;
+        while (i < list.length && chunk.length < 400 && (chunk.length === 0 || size + list[i].size < 2500000)) {
+          const o = list[i++]; chunk.push(o); size += o.size;
+          if (o.type === 'set') batch.set(o.ref, o.data); else batch.delete(o.ref);
+        }
+        await batch.commit();
+        chunk.forEach(o => o.done && o.done());
+      }
+    }
+
+    async function syncToCloud() {
+      if (!CLOUD || !fbAuth.currentUser) return false;
+      if (syncing) { syncAgain = true; return true; }
+      syncing = true;
+      const uid = fbAuth.currentUser.uid;
+      try {
+        const ops = [];
+        const wanted = {};
+
+        // Sync customers -> Firestore /customers/{id} with operatorUid
+        state.customers.forEach(rec => {
+          if (!rec || !rec.id) return;
+          const payload = Object.assign({}, rec, { operatorUid: rec.operatorUid || uid });
+          const key = 'customers/' + rec.id;
+          const json = JSON.stringify(clean(payload));
+          wanted[key] = true;
+          if (cloudSnapshot[key] !== json) {
+            const data = JSON.parse(json);
+            data._u = SERVER_TS();
+            ops.push({ type: 'set', ref: fbDb.collection('customers').doc(rec.id), data, size: json.length + 100, done: () => { cloudSnapshot[key] = json; } });
+          }
+        });
+
+        // Sync shortcut links -> Firestore /services/{id}
+        state.serviceShortcuts.forEach(rec => {
+          if (!rec || !rec.id) return;
+          const key = 'services/' + rec.id;
+          const json = JSON.stringify(clean(rec));
+          wanted[key] = true;
+          if (cloudSnapshot[key] !== json) {
+            const data = JSON.parse(json);
+            data._u = SERVER_TS();
+            ops.push({ type: 'set', ref: fbDb.collection('services').doc(rec.id), data, size: json.length + 100, done: () => { cloudSnapshot[key] = json; } });
+          }
+        });
+
+        for (const key of Object.keys(cloudSnapshot)) {
+          if (wanted[key]) continue;
+          const [col, id] = key.split('/');
+          ops.push({ type: 'delete', ref: fbDb.collection(col).doc(id), size: 1, done: () => { delete cloudSnapshot[key]; } });
+        }
+
+        await commitOps(ops);
+        await IDB.set('cache:' + uid, {
+          savedAt: Date.now(),
+          data: {
+            applications: state.applications,
+            payments: state.payments,
+            documents: state.documents,
+            activities: state.activities,
+            eforms: state.eforms
+          }
+        });
+      } catch (e) {
+        console.warn('Cloud sync skipped/failed:', e.code || e.message);
+      } finally {
+        syncing = false;
+        if (syncAgain) { syncAgain = false; syncToCloud(); }
+      }
+      return true;
+    }
+
+    function addActivity(type, text) {
+      state.activities.unshift({ id: 'ACT-' + Date.now(), type, text, time: 'Just now' });
+      if (state.activities.length > 30) state.activities.length = 30;
+      saveState();
+    }
+
+    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const yearPrefix = (p) => p + '-' + new Date().getFullYear() + '-';
+    const appPaid = (appId) => state.payments.filter(p => p.applicationId === appId).reduce((s, p) => s + Number(p.amount || 0), 0);
+    const initials = (name) => (name || 'CU').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const nextId = (prefix, list) => {
+      const nums = list.filter(x => String(x.id).startsWith(prefix)).map(x => parseInt(String(x.id).split('-').pop(), 10)).filter(n => !isNaN(n));
+      return prefix + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(4, '0');
+    };
+
+    function getCustomerFin(customerId) {
+      const apps = state.applications.filter(a => a.customerId === customerId);
+      const pays = state.payments.filter(p => p.customerId === customerId);
+      const totalFees = apps.reduce((s, a) => s + Number(a.totalFees || 0), 0);
+      const totalPaid = pays.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const balance = Math.max(0, totalFees - totalPaid);
+      let status = 'Unpaid';
+      if (totalFees === 0 || (totalPaid >= totalFees && totalFees > 0)) status = 'Paid in Full';
+      else if (totalPaid > 0) status = 'Partially Paid';
+      return { totalFees, totalPaid, balance, status, appCount: apps.length, primaryService: apps[0]?.serviceName || '—' };
+    }
+
+    function badgeHtml(status) {
+      const map = {
+        'Paid in Full': 'bg-emerald-100 text-emerald-800',
+        'Partially Paid': 'bg-amber-100 text-amber-800',
+        'Unpaid': 'bg-rose-100 text-rose-800'
+      };
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${map[status] || map.Unpaid}">${status}</span>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden'); el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 3200);
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+    function showDynamicModal(html) { document.getElementById('dynamic-modal-content').innerHTML = html; openModal('dynamic-modal'); lucide.createIcons(); }
+    function toggleMobileMenu(show) {
+      const sb = document.getElementById('sidebar'), bd = document.getElementById('mobile-backdrop');
+      if (show) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+    }
+    function toggleLoginPassword() { const inp = document.getElementById('login-password'); inp.type = inp.type === 'password' ? 'text' : 'password'; }
+    function openWhatsApp(phone, name) {
+      const clean = String(phone).replace(/\D/g, '');
+      const full = clean.length === 10 ? '91' + clean : clean;
+      const msg = encodeURIComponent(`Hello ${name}, this is regarding your service request at ${state.settings.officeName}.`);
+      window.open(`https://wa.me/${full}?text=${msg}`, '_blank');
+    }
+
+    function applyBranding() {
+      const s = state.settings;
+      const t = THEMES[s.theme] || THEMES.royalNavy;
+      document.body.className = `${t.page} transition-colors duration-200`;
+      const sb = document.getElementById('sidebar');
+      if (sb) sb.className = `fixed lg:sticky top-0 left-0 z-50 h-screen w-64 flex flex-col ${t.sidebar} -translate-x-full lg:translate-x-0 transition-transform duration-300 no-print`;
+      const hd = document.getElementById('top-header');
+      if (hd) hd.className = `h-16 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 ${t.header} no-print`;
+
+      document.getElementById('login-advocate-name').textContent = s.advocateName;
+      document.getElementById('login-office-name').textContent = s.officeName;
+      document.getElementById('login-heading').textContent = s.loginHeading;
+      document.getElementById('login-welcome').textContent = s.loginWelcome;
+      document.getElementById('sidebar-office-name').textContent = s.officeName;
+      document.getElementById('header-subtitle').textContent = `${s.advocateName} • ${s.designation}`;
+
+      const loginLogo = document.getElementById('login-logo-img'), loginIcon = document.getElementById('login-logo-icon');
+      const sbLogo = document.getElementById('sidebar-logo-img'), sbIcon = document.getElementById('sidebar-logo-icon');
+      if (s.logoDataUrl) {
+        loginLogo.src = s.logoDataUrl; loginLogo.classList.remove('hidden'); loginIcon.classList.add('hidden');
+        sbLogo.src = s.logoDataUrl; sbLogo.classList.remove('hidden'); sbIcon.classList.add('hidden');
+      } else {
+        loginLogo.classList.add('hidden'); loginIcon.classList.remove('hidden');
+        sbLogo.classList.add('hidden'); sbIcon.classList.remove('hidden');
+      }
+
+      const wp = document.getElementById('login-wallpaper');
+      wp.style.backgroundImage = s.wallpaperDataUrl ? `url('${s.wallpaperDataUrl}')` : 'none';
+    }
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'customers', label: 'All Customers', icon: 'users' },
+      { id: 'add-customer', label: 'Add New Customer', icon: 'user-plus' },
+      { id: 'my-services', label: 'My Services', icon: 'link-2' },
+      { id: 'under-process', label: 'Under Process', icon: 'clock' },
+      { id: 'completed', label: 'Completed Works', icon: 'check-circle-2' },
+      { id: 'payments', label: 'Payments', icon: 'credit-card' },
+      { id: 'services', label: 'Fee Services', icon: 'scale' },
+      { id: 'documents', label: 'Documents', icon: 'folder-open' },
+      { id: 'e-form', label: 'E-Form', icon: 'file-down' },
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3' },
+      { id: 'settings', label: 'Settings', icon: 'settings' }
+    ];
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      const underCount = state.applications.filter(a => a.status !== 'Completed').length;
+      const activeShortcutsCount = (state.serviceShortcuts || []).filter(s => s.status === 'Active').length;
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = currentPage === item.id || (item.id === 'customers' && currentPage === 'customer-profile');
+        let badge = '';
+        if (item.id === 'under-process' && underCount > 0) badge = `<span class="px-2 py-0.5 text-[10px] rounded-full bg-amber-500/25 text-amber-300 font-bold">${underCount}</span>`;
+        if (item.id === 'my-services' && activeShortcutsCount > 0) badge = `<span class="px-2 py-0.5 text-[10px] rounded-full bg-blue-500/25 text-blue-200 font-bold">${activeShortcutsCount}</span>`;
+        return `<button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${active ? 'bg-amber-500/20 text-amber-400 border-l-4 border-amber-400' : 'text-white/70 hover:bg-white/10 hover:text-white'}">
+          <i data-lucide="${item.icon}" class="w-5 h-5 shrink-0"></i>
+          <span class="flex-1 text-left truncate">${item.label}</span>
+          ${badge}
+        </button>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function navigate(page, customerId = null) {
+      currentPage = page;
+      if (customerId) selectedCustomerId = customerId;
+      toggleMobileMenu(false);
+      document.getElementById('page-title').textContent = page === 'customer-profile' ? 'Customer Profile' : (NAV_ITEMS.find(n => n.id === page)?.label || 'Dashboard');
+      renderSidebar();
+      renderPage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function logout() {
+      if (CLOUD) {
+        clearTimeout(syncTimer); await syncToCloud(); await fbAuth.signOut();
+      }
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      showToast('Logged out securely');
+    }
+
+    function renderPage() {
+      chartInstances.forEach(c => c.destroy());
+      chartInstances = [];
+      const main = document.getElementById('main-content');
+      const card = (THEMES[state.settings.theme] || THEMES.royalNavy).card;
+
+      if (currentPage === 'dashboard') renderDashboard(main, card);
+      else if (currentPage === 'customers') renderCustomers(main, card);
+      else if (currentPage === 'customer-profile') renderCustomerProfile(main, card);
+      else if (currentPage === 'add-customer') renderAddCustomer(main, card);
+      else if (currentPage === 'my-services') renderMyServices(main, card);
+      else if (currentPage === 'under-process') renderApplicationsList(main, card, false);
+      else if (currentPage === 'completed') renderApplicationsList(main, card, true);
+      else if (currentPage === 'payments') renderPayments(main, card);
+      else if (currentPage === 'services') renderServices(main, card);
+      else if (currentPage === 'documents') renderDocuments(main, card);
+      else if (currentPage === 'e-form') renderEForms(main, card);
+      else if (currentPage === 'reports') renderReports(main, card);
+      else if (currentPage === 'settings') renderSettings(main, card);
+
+      lucide.createIcons();
+      hydratePhotos();
+    }
+
+    // MY SERVICES (Shortcut Links Manager matching the reference image)
+    function renderMyServices(main, card) {
+      const shortcuts = state.serviceShortcuts || [];
+      const editing = editingShortcutId ? shortcuts.find(s => s.id === editingShortcutId) : null;
+      const currentIconPreview = pendingShortcutIcon || editing?.iconDataUrl || '';
+
+      main.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Left: Service List Table -->
+          <div class="lg:col-span-8 rounded-xl shadow-sm overflow-hidden ${card}">
+            <div class="p-4 sm:p-5 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+                  <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-base font-bold">Service List</h2>
+                  <p class="text-xs opacity-70">Manage and organize your collection of CSC service shortcut links</p>
+                </div>
+              </div>
+              <button type="button" onclick="resetShortcutForm()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add New Service
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/60 uppercase text-[11px] opacity-70 bg-slate-500/5">
+                    <th class="p-3.5 w-12">#</th>
+                    <th class="p-3.5">Service Name</th>
+                    <th class="p-3.5">Link / URL</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/40">
+                  ${shortcuts.map((sc, i) => `
+                    <tr class="hover:bg-slate-500/5">
+                      <td class="p-3.5 font-semibold">${i + 1}</td>
+                      <td class="p-3.5">
+                        <div class="flex items-center gap-2.5">
+                          ${sc.iconDataUrl
+                            ? `<img src="${sc.iconDataUrl}" alt="${escAttr(sc.name)}" class="w-7 h-7 rounded-md object-cover border border-slate-300 shrink-0" />`
+                            : `<div class="w-7 h-7 rounded-md bg-blue-500/15 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="${sc.iconKey || 'external-link'}" class="w-4 h-4"></i></div>`}
+                          <span class="font-bold">${escAttr(sc.name)}</span>
+                        </div>
+                      </td>
+                      <td class="p-3.5 max-w-[240px] truncate">
+                        <a href="${escAttr(sc.url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline inline-flex items-center gap-1">
+                          <span class="truncate">${escAttr(sc.url)}</span>
+                          <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>
+                        </a>
+                      </td>
+                      <td class="p-3.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${sc.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}">${sc.status || 'Active'}</span>
+                      </td>
+                      <td class="p-3.5 text-right whitespace-nowrap">
+                        <button type="button" onclick="editShortcut('${sc.id}')" title="Edit" class="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white mr-1">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteShortcut('${sc.id}')" title="Delete" class="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="5" class="p-6 text-center opacity-60">No shortcut links added yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            <div class="p-3.5 text-xs opacity-70 border-t border-slate-200/50">
+              Showing ${shortcuts.length} service shortcut link(s)
+            </div>
+          </div>
+
+          <!-- Right: Add / Edit Shortcut Form -->
+          <div class="lg:col-span-4 rounded-xl shadow-sm overflow-hidden ${card}">
+            <div class="bg-blue-900 text-white px-4 py-3.5 flex items-center gap-2">
+              <i data-lucide="${editing ? 'pencil' : 'plus-circle'}" class="w-4 h-4"></i>
+              <h3 class="text-sm font-bold">${editing ? 'Edit Service Shortcut' : 'Add New Service'}</h3>
+            </div>
+            <form onsubmit="saveShortcut(event)" class="p-4 space-y-3.5 text-xs">
+              <div>
+                <label class="block font-semibold mb-1">Service Name <span class="text-rose-500">*</span></label>
+                <input name="name" required value="${escAttr(editing?.name || '')}" placeholder="Enter service name" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Service Link (URL) <span class="text-rose-500">*</span></label>
+                <input name="url" type="url" required value="${escAttr(editing?.url || '')}" placeholder="https://example.com" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Icon Image</label>
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-lg border border-slate-300 flex items-center justify-center overflow-hidden bg-slate-50 shrink-0">
+                    ${currentIconPreview
+                      ? `<img src="${currentIconPreview}" class="w-full h-full object-cover" />`
+                      : `<i data-lucide="image" class="w-4 h-4 text-slate-400"></i>`}
+                  </div>
+                  <label class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer font-medium text-slate-700 truncate">
+                    Choose File
+                    <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="pickShortcutIcon(this)" />
+                  </label>
+                </div>
+                <p class="text-[10px] opacity-60 mt-1">(Recommended: 64x64 px, PNG/JPG)</p>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900">
+                  <option value="Active" ${(editing?.status || 'Active') === 'Active' ? 'selected' : ''}>Active</option>
+                  <option value="Inactive" ${editing?.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+                </select>
+              </div>
+              <div class="flex gap-2 pt-1">
+                ${editing ? `<button type="button" onclick="resetShortcutForm()" class="px-3.5 py-2.5 rounded-lg border border-slate-300 font-semibold">Cancel</button>` : ''}
+                <button type="submit" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-1.5">
+                  <i data-lucide="save" class="w-4 h-4"></i> ${editing ? 'Update Service' : 'Save Service'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function pickShortcutIcon(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas');
+          cv.width = 64; cv.height = 64;
+          cv.getContext('2d').drawImage(img, 0, 0, 64, 64);
+          pendingShortcutIcon = cv.toDataURL('image/png');
+          renderPage();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function editShortcut(id) {
+      editingShortcutId = id;
+      pendingShortcutIcon = '';
+      renderPage();
+    }
+
+    function resetShortcutForm() {
+      editingShortcutId = null;
+      pendingShortcutIcon = '';
+      renderPage();
+    }
+
+    function saveShortcut(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get('name') || '').trim();
+      const url = String(fd.get('url') || '').trim();
+      const status = String(fd.get('status') || 'Active');
+      if (!name || !url) return;
+
+      if (editingShortcutId) {
+        const idx = state.serviceShortcuts.findIndex(s => s.id === editingShortcutId);
+        if (idx >= 0) {
+          state.serviceShortcuts[idx] = Object.assign({}, state.serviceShortcuts[idx], {
+            name, url, status,
+            iconDataUrl: pendingShortcutIcon || state.serviceShortcuts[idx].iconDataUrl || ''
+          });
+          showToast('Service shortcut updated');
+        }
+      } else {
+        state.serviceShortcuts.push({
+          id: 'SC-' + Date.now(),
+          name, url, status,
+          iconDataUrl: pendingShortcutIcon || '',
+          iconKey: 'external-link'
+        });
+        showToast('Service shortcut added');
+      }
+      editingShortcutId = null;
+      pendingShortcutIcon = '';
+      saveState();
+      renderPage();
+    }
+
+    function deleteShortcut(id) {
+      if (!confirm('Delete this service shortcut link?')) return;
+      state.serviceShortcuts = state.serviceShortcuts.filter(s => s.id !== id);
+      if (editingShortcutId === id) editingShortcutId = null;
+      saveState();
+      renderPage();
+      showToast('Service shortcut deleted');
+    }
+
+    // DASHBOARD
+    function renderDashboard(main, card) {
+      const totalCustomers = state.customers.length;
+      const totalApps = state.applications.length;
+      const completed = state.applications.filter(a => a.status === 'Completed').length;
+      const under = totalApps - completed;
+      const totalFees = state.applications.reduce((s, a) => s + Number(a.totalFees || 0), 0);
+      const totalPaid = state.payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const due = Math.max(0, totalFees - totalPaid);
+      const activeShortcuts = (state.serviceShortcuts || []).filter(s => s.status === 'Active');
+
+      const kpi = (label, val, icon, color = '') => `
+        <div class="p-4 rounded-xl shadow-sm ${card}">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold opacity-70 truncate">${label}</span>
+            <i data-lucide="${icon}" class="w-4 h-4 ${color || 'text-amber-500'}"></i>
+          </div>
+          <p class="text-lg font-extrabold truncate ${color}">${val}</p>
+        </div>`;
+
+      main.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+          ${kpi('Total Customers', totalCustomers, 'users')}
+          ${kpi('Applications', totalApps, 'file-text')}
+          ${kpi('Completed', completed, 'check-circle-2', 'text-emerald-600')}
+          ${kpi('Under Process', under, 'clock', 'text-amber-600')}
+          ${kpi('Total Fees', fmt(totalFees), 'indian-rupee')}
+          ${kpi('Received', fmt(totalPaid), 'trending-up', 'text-emerald-600')}
+          ${kpi('Due', fmt(due), 'alert-circle', 'text-rose-600')}
+        </div>
+
+        <div class="p-4 rounded-xl shadow-sm ${card}">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">Quick Service Shortcuts</h3>
+            <button onclick="navigate('my-services')" class="text-xs font-semibold text-blue-600 hover:underline">Manage All →</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            ${activeShortcuts.map(sc => `
+              <a href="${escAttr(sc.url)}" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl border border-slate-200/70 hover:border-amber-500 flex flex-col items-center text-center gap-1.5 transition">
+                ${sc.iconDataUrl
+                  ? `<img src="${sc.iconDataUrl}" alt="${escAttr(sc.name)}" class="w-8 h-8 rounded-lg object-cover" />`
+                  : `<div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center"><i data-lucide="${sc.iconKey || 'external-link'}" class="w-4 h-4"></i></div>`}
+                <span class="text-[11px] font-semibold leading-tight line-clamp-2">${escAttr(sc.name)}</span>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // CUSTOMERS LIST
+    function renderCustomers(main, card) {
+      main.innerHTML = `
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="text-sm font-bold">All Customers (${state.customers.length})</h2>
+          <button onclick="navigate('add-customer')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 text-slate-900">+ Add Customer</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.customers.map(c => {
+            const f = getCustomerFin(c.id);
+            const src = photoSrc(c);
+            const avatar = src
+              ? `<img src="${src}" class="w-14 h-16 rounded-lg object-cover border border-slate-300 shrink-0" />`
+              : `<div data-photo="${c.id}" data-v="${c.photoV || ''}" data-cls="w-14 h-16 rounded-lg text-base" data-name="${escAttr(c.fullName)}" class="w-14 h-16 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-bold shrink-0">${initials(c.fullName)}</div>`;
+            return `<div class="p-4 rounded-xl shadow-sm ${card} flex gap-3.5 text-xs">
+              ${avatar}
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <button onclick="navigate('customer-profile', '${c.id}')" class="font-bold text-sm hover:underline truncate">${escAttr(c.fullName)}</button>
+                  ${badgeHtml(f.status)}
+                </div>
+                <p class="font-mono text-[10px] opacity-60">${c.id} • ${c.phone}</p>
+                <p class="truncate"><strong>Service:</strong> ${f.primaryService}</p>
+                <p><strong>Fees:</strong> ${fmt(f.totalFees)} • <strong class="text-rose-600">Balance:</strong> ${fmt(f.balance)}</p>
+                <div class="flex gap-1.5 pt-1">
+                  <button onclick="navigate('customer-profile', '${c.id}')" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-semibold">Profile</button>
+                  <button onclick="openWhatsApp('${c.phone}', '${escAttr(c.fullName)}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold">WhatsApp</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('') || `<div class="p-8 rounded-xl text-center opacity-60 ${card}">No customers found.</div>`}
+        </div>
+      `;
+    }
+
+    // ADD NEW CUSTOMER
+    let newCustomerPhoto = '';
+    function renderAddCustomer(main, card) {
+      newCustomerPhoto = '';
+      main.innerHTML = `
+        <form onsubmit="saveNewCustomer(event)" class="p-5 rounded-xl shadow-sm ${card} space-y-4 text-xs">
+          <h2 class="text-sm font-bold">Register New Customer</h2>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div><label class="block font-semibold mb-1">Full Name *</label><input name="fullName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Father's Name *</label><input name="fatherName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Phone Number *</label><input name="phone" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Email</label><input name="email" type="email" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Profession</label><input name="profession" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Service *</label>
+              <select name="serviceId" onchange="const s=state.services.find(x=>x.id===this.value); if(s) this.form.totalFees.value=s.defaultFees;" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900">
+                ${state.services.filter(s => s.isActive).map(s => `<option value="${s.id}">${s.serviceName} (${fmt(s.defaultFees)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3"><label class="block font-semibold mb-1">Address *</label><input name="address" required class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Total Fees (₹)</label><input name="totalFees" type="number" value="${state.services[0]?.defaultFees || 500}" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent font-bold" /></div>
+            <div><label class="block font-semibold mb-1">Paid Now (₹)</label><input name="amountPaid" type="number" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Payment Method</label><select name="paymentMethod" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-slate-900"><option>UPI</option><option>Cash</option><option>Bank Transfer</option></select></div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900">Save Customer</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function saveNewCustomer(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const cId = nextId(yearPrefix('CUS'), state.customers);
+      const aId = nextId(yearPrefix('APP'), state.applications);
+      const srv = state.services.find(s => s.id === fd.get('serviceId'));
+      const fullName = fd.get('fullName');
+      const operatorUid = (CLOUD && fbAuth.currentUser) ? fbAuth.currentUser.uid : '';
+
+      state.customers.unshift({
+        id: cId, operatorUid, fullName, fatherName: fd.get('fatherName'),
+        phone: fd.get('phone'), email: fd.get('email'), address: fd.get('address'),
+        profession: fd.get('profession'), registrationDate: today(), photoDataUrl: ''
+      });
+      state.applications.unshift({
+        id: aId, customerId: cId, serviceId: fd.get('serviceId'),
+        serviceName: srv?.serviceName || 'CSC Service', applicationDate: today(),
+        department: 'CSC Desk', status: 'Application Submitted',
+        totalFees: Number(fd.get('totalFees') || 0), expectedDate: '', completedDate: '', remarks: ''
+      });
+      const paid = Number(fd.get('amountPaid') || 0);
+      if (paid > 0) {
+        state.payments.unshift({
+          id: 'TXN-' + Date.now().toString().slice(-6), customerId: cId, applicationId: aId,
+          amount: paid, paymentMethod: fd.get('paymentMethod'), paymentDate: today(), notes: 'Initial payment'
+        });
+      }
+      addActivity('customer', `New customer registered: ${fullName} (${cId})`);
+      saveState();
+      showToast(`Customer ${fullName} saved!`);
+      navigate('customer-profile', cId);
+    }
+
+    function renderCustomerProfile(main, card) {
+      const c = state.customers.find(x => x.id === selectedCustomerId);
+      if (!c) { main.innerHTML = '<p>Customer not found.</p>'; return; }
+      const f = getCustomerFin(c.id);
+      const apps = state.applications.filter(a => a.customerId === c.id);
+      main.innerHTML = `
+        <div class="flex justify-between items-center">
+          <button onclick="navigate('customers')" class="text-xs font-semibold hover:underline">← Back to Customers</button>
+          <button onclick="deleteCustomer('${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white">Delete Customer</button>
+        </div>
+        <div class="p-5 rounded-xl shadow-sm ${card} text-xs space-y-2">
+          <h2 class="text-lg font-bold">${escAttr(c.fullName)} <span class="font-mono text-xs opacity-60">(${c.id})</span></h2>
+          <p><strong>Father:</strong> ${escAttr(c.fatherName)} • <strong>Phone:</strong> ${c.phone}</p>
+          <p><strong>Address:</strong> ${escAttr(c.address)}</p>
+          <p><strong>Total Fees:</strong> ${fmt(f.totalFees)} • <strong>Paid:</strong> ${fmt(f.totalPaid)} • <strong class="text-rose-600">Balance:</strong> ${fmt(f.balance)}</p>
+          <div class="pt-3 border-t border-slate-200/50 space-y-2">
+            ${apps.map(a => `<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200/50">
+              <div><strong>${a.serviceName}</strong> <span class="font-mono text-[10px] opacity-60">(${a.id})</span></div>
+              <select onchange="updateAppStatus('${a.id}', this.value)" class="px-2 py-1 border rounded text-[11px] bg-white text-slate-900">
+                ${APP_STATUSES.map(st => `<option ${a.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function deleteCustomer(id) {
+      if (!confirm('Delete this customer and their records?')) return;
+      state.customers = state.customers.filter(c => c.id !== id);
+      state.applications = state.applications.filter(a => a.customerId !== id);
+      state.payments = state.payments.filter(p => p.customerId !== id);
+      saveState();
+      showToast('Customer deleted');
+      navigate('customers');
+    }
+
+    function updateAppStatus(appId, status) {
+      const app = state.applications.find(a => a.id === appId);
+      if (app) { app.status = status; app.completedDate = status === 'Completed' ? today() : ''; saveState(); showToast(`Status: ${status}`); renderPage(); }
+    }
+
+    function renderApplicationsList(main, card, completed) {
+      const rows = state.applications.filter(a => completed ? a.status === 'Completed' : a.status !== 'Completed');
+      main.innerHTML = `<div class="rounded-xl shadow-sm overflow-hidden ${card}"><table class="w-full text-left text-xs"><thead><tr class="border-b"><th class="p-3">ID</th><th class="p-3">Customer</th><th class="p-3">Service</th><th class="p-3">Status</th></tr></thead><tbody>
+        ${rows.map(a => {
+          const c = state.customers.find(x => x.id === a.customerId);
+          return `<tr class="border-b border-slate-200/40"><td class="p-3 font-mono">${a.id}</td><td class="p-3">${c?.fullName || a.customerId}</td><td class="p-3">${a.serviceName}</td><td class="p-3">${a.status}</td></tr>`;
+        }).join('') || '<tr><td colspan="4" class="p-4 opacity-60">No records.</td></tr>'}
+      </tbody></table></div>`;
+    }
+
+    function renderPayments(main, card) {
+      main.innerHTML = `<div class="rounded-xl shadow-sm overflow-hidden ${card}"><table class="w-full text-left text-xs"><thead><tr class="border-b"><th class="p-3">Txn ID</th><th class="p-3">Customer</th><th class="p-3">Amount</th><th class="p-3">Method</th><th class="p-3">Date</th></tr></thead><tbody>
+        ${state.payments.map(p => {
+          const c = state.customers.find(x => x.id === p.customerId);
+          return `<tr class="border-b border-slate-200/40"><td class="p-3 font-mono">${p.id}</td><td class="p-3">${c?.fullName || p.customerId}</td><td class="p-3 font-bold text-emerald-600">${fmt(p.amount)}</td><td class="p-3">${p.paymentMethod}</td><td class="p-3">${p.paymentDate}</td></tr>`;
+        }).join('') || '<tr><td colspan="5" class="p-4 opacity-60">No payments.</td></tr>'}
+      </tbody></table></div>`;
+    }
+
+    function renderServices(main, card) {
+      main.innerHTML = `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${state.services.map(s => `
+        <div class="p-4 rounded-xl shadow-sm ${card} text-xs">
+          <h3 class="font-bold text-sm">${s.serviceName}</h3>
+          <p class="opacity-70 mt-1">${s.description}</p>
+          <p class="text-base font-extrabold mt-2">${fmt(s.defaultFees)}</p>
+        </div>`).join('')}</div>`;
+    }
+
+    function renderDocuments(main, card) { main.innerHTML = `<div class="p-5 rounded-xl ${card} text-xs opacity-70">Documents attached: ${state.documents.length}</div>`; }
+    function renderEForms(main, card) { main.innerHTML = `<div class="grid md:grid-cols-2 gap-4">${state.eforms.map(f => `<div class="p-4 rounded-xl ${card} text-xs"><h3 class="font-bold">${f.title}</h3><p class="opacity-70">${f.description}</p></div>`).join('')}</div>`; }
+
+    function exportExcel() {
+      const custRows = state.customers.map(c => {
+        const f = getCustomerFin(c.id);
+        return { 'Customer ID': c.id, 'Operator UID': c.operatorUid || '', 'Full Name': c.fullName, 'Phone': c.phone, 'Address': c.address, 'Total Fees': f.totalFees, 'Paid': f.totalPaid, 'Balance': f.balance };
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(custRows), 'Customers');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.serviceShortcuts), 'Service Shortcuts');
+      XLSX.writeFile(wb, `CSC_Backup_${today()}.xlsx`);
+      showToast('Exported Customers & Service Shortcuts');
+    }
+
+    function renderReports(main, card) {
+      main.innerHTML = `<div class="p-5 rounded-xl ${card} flex items-center justify-between"><span class="text-sm font-bold">Export Excel Backup</span><button onclick="exportExcel()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Export .xlsx</button></div>`;
+    }
+
+    function renderSettings(main, card) {
+      const s = state.settings;
+      main.innerHTML = `
+        <form onsubmit="saveSettingsForm(event)" class="p-5 rounded-xl shadow-sm ${card} text-xs space-y-4">
+          <h2 class="text-sm font-bold">CSC Profile Settings</h2>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="block font-semibold mb-1">Operator Name</label><input name="advocateName" value="${escAttr(s.advocateName)}" class="w-full px-3 py-2 border rounded-lg bg-transparent" /></div>
+            <div><label class="block font-semibold mb-1">Centre Name</label><input name="officeName" value="${escAttr(s.officeName)}" class="w-full px-3 py-2 border rounded-lg bg-transparent" /></div>
+            <div class="sm:col-span-2"><label class="block font-semibold mb-1">Address</label><input name="officeAddress" value="${escAttr(s.officeAddress)}" class="w-full px-3 py-2 border rounded-lg bg-transparent" /></div>
+          </div>
+          <button type="submit" class="px-5 py-2 rounded-lg font-semibold bg-amber-500 text-slate-900">Save Settings</button>
+        </form>
+      `;
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      for (const [k, v] of fd.entries()) state.settings[k] = v;
+      saveState(); applyBranding(); showToast('Settings saved');
+    }
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      applyBranding();
+      navigate('dashboard');
+    }
+
+    async function sendResetLink() {
+      const email = document.getElementById('forgot-email').value.trim();
+      if (!CLOUD || !email) { closeModal('forgot-modal'); showToast('Enter email / connect Firebase'); return; }
+      await fbAuth.sendPasswordResetEmail(email);
+      closeModal('forgot-modal');
+      showToast('Reset link sent');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!CLOUD) { enterApp(); return; }
+      const email = document.getElementById('login-email').value.trim();
+      const pwd = document.getElementById('login-password').value;
+      const remember = document.getElementById('remember-me').checked;
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        await fbAuth.setPersistence(remember ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+        await fbAuth.signInWithEmailAndPassword(email, pwd);
+      } catch (err) {
+        showToast('Login failed: ' + (err.code || err.message));
+        btn.disabled = false; btn.textContent = 'Sign In / Enter Dashboard';
+      }
+    });
+
+    if (CLOUD) {
+      document.getElementById('login-email').value = '';
+      document.getElementById('login-password').value = '';
+      fbAuth.onAuthStateChanged(async (user) => {
+        const btn = document.querySelector('#login-form button[type=submit]');
+        if (!user) { if (btn) { btn.disabled = false; btn.textContent = 'Sign In / Enter Dashboard'; } return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'Loading data...'; }
+        try {
+          await loadCloudState();
+          enterApp();
+        } catch (err) {
+          showToast('Cloud load error: ' + (err.code || err.message));
+          await fbAuth.signOut();
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Sign In / Enter Dashboard'; }
+      });
+    }
+
+    applyBranding();
+    loadPublicBranding();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
